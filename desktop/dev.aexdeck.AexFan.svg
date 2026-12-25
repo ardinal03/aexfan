@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" fill="none">
+  <defs>
+    <!-- Identical AEXDeck dark-navy squircle -->
+    <linearGradient id="aexBg" x1="8" y1="6" x2="100" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141A28"/>
+      <stop offset="100%" stop-color="#0D1017"/>
+    </linearGradient>
+    <!-- Identical AEXDeck electric cyan -> blue accent -->
+    <linearGradient id="aexAccent" x1="43" y1="43" x2="65" y2="65" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#4F8CFF"/>
+    </linearGradient>
+    <!-- Minimalist swept blade with exact concentric outer (r=33) and inner hub-gap (r=14.8) arcs -->
+    <path id="blade" d="M -2.6 -14.57 C -3.8 -24.6 2.6 -32.6 12.2 -30.7 A 33 33 0 0 1 30.8 -11.9 C 24.4 -8.6 17.6 -10.2 11.7 -9.05 A 14.8 14.8 0 0 0 -2.6 -14.57 Z"/>
+  </defs>
+
+  <!-- Dark-navy squircle -->
+  <rect x="4" y="4" width="100" height="100" rx="24" fill="url(#aexBg)" stroke="#1F2A3E" stroke-width="1.5"/>
+
+  <!-- 3 clean minimalist turbine blades (exact 120-deg symmetry) -->
+  <g transform="translate(54,54)">
+    <use href="#blade" fill="#F1F5F9" transform="rotate(0)"/>
+    <use href="#blade" fill="#F1F5F9" transform="rotate(120)"/>
+    <use href="#blade" fill="#F1F5F9" transform="rotate(240)"/>
+  </g>
+
+  <!-- Single AEXDeck electric blue center hub -->
+  <circle cx="54" cy="54" r="10.5" fill="url(#aexAccent)"/>
+</svg>

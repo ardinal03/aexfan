@@ -1,0 +1,53 @@
+{
+  "default_profile": "balanced",
+  "ec_curve_enabled": true,
+  "ec_watchdog_refresh_sec": 30.0,
+  "ec_max_rpm": 5500,
+  "gpu_d3_fan2_ratio": 0.75,
+  "curve_hysteresis_c": 5.0,
+  "curve_min_step_pct": 4.0,
+  "curves": {
+    "silent": [
+      [45.0, 0.0],
+      [55.0, 22.0],
+      [65.0, 35.0],
+      [75.0, 50.0],
+      [85.0, 65.0]
+    ],
+    "balanced": [
+      [45.0, 0.0],
+      [50.0, 25.0],
+      [62.0, 42.0],
+      [72.0, 62.0],
+      [82.0, 82.0],
+      [90.0, 100.0]
+    ],
+    "performance": [
+      [40.0, 25.0],
+      [45.0, 35.0],
+      [58.0, 55.0],
+      [70.0, 78.0],
+      [80.0, 95.0],
+      [86.0, 100.0]
+    ]
+  },
+  "sync_power_profiles_daemon": true,
+  "manage_cpu_governor_boost": true,
+  "auto_profile_on_battery": true,
+  "battery_profile": "silent",
+  "high_temp_c": 85.0,
+  "low_temp_c": 75.0,
+  "emergency_temp_c": 92.0,
+  "poll_interval_sec": 2.0,
+  "hot_sustain_sec": 4.0,
+  "cool_sustain_sec": 10.0,
+  "min_max_duration_sec": 30.0,
+  "manual_override_cooldown_sec": 60.0,
+  "sensor_loss_failsafe_sec": 10.0,
+  "include_gpu_temp": true,
+  "include_chassis_temp": true,
+  "control_use_chassis_temp": false,
+  "telemetry_csv_enabled": true,
+  "telemetry_spike_temp_c": 80.0,
+  "telemetry_max_bytes": 2097152
+}

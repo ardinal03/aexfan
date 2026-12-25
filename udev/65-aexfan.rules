@@ -1,0 +1,5 @@
+# Grant aexdeck-fan group write access to HP WMI hwmon fan mode control
+# Shared cleanly between AEXFan and AEXDeck.
+ACTION=="add|change", SUBSYSTEM=="hwmon", DRIVERS=="hp-wmi", ATTR{name}=="hp", \
+  RUN+="/bin/chgrp aexdeck-fan /sys%p/pwm1_enable", \
+  RUN+="/bin/chmod 0660 /sys%p/pwm1_enable"

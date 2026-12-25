@@ -1,0 +1,30 @@
+[Unit]
+Description=AEXFan System Tray — Compact Hardened GTK3/Ayatana Client (AEX Ecosystem)
+After=graphical-session.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -B /usr/local/libexec/aexfan-tray
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+Environment=PYTHONHASHSEED=random
+Environment=PYTHONSAFEPATH=1
+
+# Lightweight user-session confinement (preserves supplementary group aexdeck-fan & D-Bus/Wayland)
+NoNewPrivileges=yes
+UMask=0077
+MemoryMax=80M
+TasksMax=16
+CPUQuota=10%
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+KeyringMode=private
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=graphical-session.target

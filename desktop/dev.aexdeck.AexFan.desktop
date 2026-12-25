@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=AEXFan
+GenericName=Thermal & Fan Dashboard
+Comment=Hardened live thermal, fan curve, and power profile control for HP OMEN laptops (AEX Ecosystem)
+Exec=/usr/local/bin/aexfan-ui
+Icon=dev.aexdeck.AexFan
+Terminal=false
+Categories=System;Monitor;GTK;
+Keywords=aexfan;aexdeck;omen;fan;thermal;temperature;gpu;cpu;power;profile;cooling;
+StartupNotify=true
+StartupWMClass=dev.aexdeck.AexFan

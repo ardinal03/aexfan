@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -IB
+"""Executable entrypoint for AEXFan native GTK4/Libadwaita GNOME UI."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent.parent
+for _candidate in (str(_ROOT), "/usr/local/lib/aexfan"):
+    if Path(_candidate, "aexfan").is_dir():
+        if _candidate not in sys.path:
+            sys.path.insert(0, _candidate)
+        break
+
+from aexfan.ui import run_ui
+
+
+def _main() -> int:
+    parser = argparse.ArgumentParser(prog="aexfan-ui", add_help=True)
+    parser.add_argument("--socket", type=Path, default=None, help="Override IPC Unix socket path")
+    args = parser.parse_args()
+    return run_ui(socket_path=args.socket, argv=[sys.argv[0]])
+
+
+if __name__ == "__main__":
+    sys.exit(_main())

@@ -1,0 +1,19 @@
+#!/usr/bin/python3 -IB
+"""Executable entrypoint for AEXFan compact GTK3/Ayatana System Tray."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent.parent
+for _candidate in (str(_ROOT), "/usr/local/lib/aexfan"):
+    if Path(_candidate, "aexfan").is_dir():
+        if _candidate not in sys.path:
+            sys.path.insert(0, _candidate)
+        break
+
+from aexfan.tray import run_tray
+
+if __name__ == "__main__":
+    sys.exit(run_tray())

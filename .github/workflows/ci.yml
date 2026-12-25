@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install validation tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends desktop-file-utils
+
+      - name: Compile Python bytecode
+        run: /usr/bin/python3 -I -B -m py_compile aexfan/*.py bin/aexfan bin/aexfan-tray bin/aexfan-ui tests/*.py
+
+      - name: Validate shell scripts & desktop entry
+        run: |
+          bash -n scripts/install-system-service.sh scripts/uninstall-system-service.sh
+          desktop-file-validate desktop/dev.aexdeck.AexFan.desktop
+
+      - name: Validate default config.json
+        run: |
+          chmod 0600 config.json
+          ./bin/aexfan --config ./config.json validate
+
+      - name: Run unit & security hardening test suite
+        run: /usr/bin/python3 -I -B -W error::ResourceWarning -m unittest discover -s tests -v

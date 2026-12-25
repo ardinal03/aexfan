@@ -1,0 +1,71 @@
+[Unit]
+Description=AEXFan — Hardened Thermal, Fan Curve & Power Profile Daemon (AEX Ecosystem)
+After=systemd-udevd.service local-fs.target dbus.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=notify
+WatchdogSec=30
+User=root
+Group=aexdeck-fan
+RuntimeDirectory=aexfan
+RuntimeDirectoryMode=0750
+StateDirectory=aexfan
+StateDirectoryMode=0750
+Environment=PYTHONHASHSEED=random
+Environment=PYTHONSAFEPATH=1
+ExecStart=/usr/bin/python3 -I -B /usr/local/libexec/aexfan --config /etc/aexfan/config.json --daemon
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=5
+KillSignal=SIGTERM
+Nice=10
+
+# Tight kernel & filesystem confinement with surgical hardware write paths
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+AmbientCapabilities=
+UMask=0027
+MemoryMax=80M
+TasksMax=16
+CPUQuota=15%
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+KeyringMode=private
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+
+# Surgical device allowlist (NVML D3-aware read only)
+PrivateDevices=no
+DevicePolicy=closed
+DeviceAllow=/dev/nvidiactl rw
+DeviceAllow=/dev/nvidia0 rw
+
+# Surgical sysfs / debugfs write paths
+ProtectKernelTunables=yes
+ReadWritePaths=-/sys/devices/platform/hp-wmi/hwmon -/sys/devices/system/cpu -/sys/kernel/debug/ec
+
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @reboot @swap @module @raw-io @debug @obsolete @cpu-emulation @clock
+
+[Install]
+WantedBy=multi-user.target

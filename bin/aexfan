@@ -1,0 +1,19 @@
+#!/usr/bin/python3 -IB
+"""Executable entrypoint for AEXFan daemon and CLI (AEX Ecosystem)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent.parent
+for _candidate in (str(_ROOT), "/usr/local/lib/aexfan"):
+    if Path(_candidate, "aexfan").is_dir():
+        if _candidate not in sys.path:
+            sys.path.insert(0, _candidate)
+        break
+
+from aexfan.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())
