@@ -437,6 +437,21 @@ input[type="range"] {
   background: rgba(56, 189, 248, 0.08);
 }
 
+.eco-card.eco-featured {
+  border-color: rgba(229, 169, 59, 0.56);
+  background: linear-gradient(155deg, rgba(229, 169, 59, 0.14), rgba(17, 22, 35, 0.84));
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), 0 0 36px rgba(229, 169, 59, 0.12);
+}
+
+.eco-card.eco-featured:hover {
+  border-color: rgba(245, 199, 107, 0.82);
+  background: linear-gradient(155deg, rgba(229, 169, 59, 0.2), rgba(24, 32, 50, 0.9));
+}
+
+.card-tag-amber {
+  color: #f5c76b;
+}
+
 .eco-card h3 {
   margin: 0;
   font-size: 1.05rem;
