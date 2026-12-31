@@ -11,7 +11,7 @@
 [![Stack](https://img.shields.io/badge/Stack-Python%203.10%2B%20%C2%B7%20Zero%20Pip%20Deps-38BDF8?style=flat)](https://www.python.org/)
 [![UI](https://img.shields.io/badge/UI-GTK4%20%2B%20Libadwaita-10B981?style=flat)](https://gnome.pages.gitlab.gnome.org/libadwaita/)
 [![CI](https://github.com/ardinal03/aexfan/actions/workflows/ci.yml/badge.svg)](https://github.com/ardinal03/aexfan/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=flat)](LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-F59E0B?style=flat)](LICENSE)
 
 </div>
 
@@ -223,4 +223,4 @@ Small, local-first tools built for daily Linux and Android workflows under [gith
 
 ## License
 
-Released under the [MIT License](LICENSE). Copyright (c) 2026 **ardinal03** (AEX Ecosystem).
+Released under the [GNU General Public License v3.0](LICENSE). Copyright (c) 2026 **ardinal03** (AEX Ecosystem).

@@ -1773,7 +1773,7 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                     developer_name="ardinal03 (AEX Ecosystem)",
                     website="https://ardinal03.github.io/aexfan/",
                     issue_url="https://github.com/ardinal03/aexfan/issues",
-                    license_type=Gtk.License.MIT_X11,
+                    license_type=Gtk.License.GPL_3_0,
                 )
                 dlg.present(parent)
             else:
@@ -1786,7 +1786,7 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                     developer_name="ardinal03 (AEX Ecosystem)",
                     website="https://ardinal03.github.io/aexfan/",
                     issue_url="https://github.com/ardinal03/aexfan/issues",
-                    license_type=Gtk.License.MIT_X11,
+                    license_type=Gtk.License.GPL_3_0,
                 )
                 dlg.present()
 
