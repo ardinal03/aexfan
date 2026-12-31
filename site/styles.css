@@ -1132,8 +1132,8 @@ input:focus-visible {
 .cli-tabs {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.4rem;
 }
 
 .cli-tab {
@@ -1155,7 +1155,7 @@ input:focus-visible {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1px;
+  bottom: 0;
   height: 2px;
   background: linear-gradient(90deg, #38bdf8, #4f8cff);
   opacity: 0;
@@ -1196,10 +1196,25 @@ input:focus-visible {
   padding: 1.5rem;
   background: rgba(7, 10, 16, 0.45);
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
   font-family: var(--font-mono);
   font-size: 0.86rem;
   line-height: 1.75;
   color: #dbeafe;
+}
+
+.cli-code::-webkit-scrollbar {
+  height: 6px;
+}
+
+.cli-code::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cli-code::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
 }
 
 .cli-code.is-active {
