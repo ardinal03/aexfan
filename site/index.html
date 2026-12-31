@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEXFan v1.1.0 — Hardened Linux Thermal &amp; Fan Curve Daemon for HP OMEN</title>
+  <meta
+    name="description"
+    content="Lightweight, hardened Linux thermal guard, linear ACPI EC fan curve daemon with hp-wmi fallback, native GTK4/Libadwaita GNOME dashboard, and no-sudo NDJSON v1 IPC for HP OMEN laptops. Zero pip dependencies."
+  />
+  <meta
+    name="keywords"
+    content="linux, hp-omen, fan-control, thermal-guard, acpi-ec, hp-wmi, gtk4, libadwaita, ubuntu, gnome, systemd, aexfan, aexdeck, aex-ecosystem"
+  />
+  <meta name="theme-color" content="#070a10" />
+  <link rel="canonical" href="https://ardinal03.github.io/aexfan/" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AEXFan v1.1.0 — Hardened Linux Thermal &amp; Fan Curve Daemon" />
+  <meta
+    property="og:description"
+    content="Smooth piecewise-linear EC fan curves, directional hysteresis, 92°C hard failsafe, D3-aware NVML telemetry, and native GTK4/Libadwaita GNOME UI — zero pip dependencies."
+  />
+  <meta property="og:url" content="https://ardinal03.github.io/aexfan/" />
+  <meta property="og:image" content="https://ardinal03.github.io/aexfan/assets/og-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AEXFan v1.1.0 — by AEX Ecosystem" />
+  <meta
+    name="twitter:description"
+    content="Lightweight, hardened Linux thermal guard, linear fan curve daemon, and native GNOME dashboard for HP OMEN laptops."
+  />
+  <meta name="twitter:image" content="https://ardinal03.github.io/aexfan/assets/og-preview.png" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AEXFan",
+    "softwareVersion": "1.1.0",
+    "operatingSystem": "Ubuntu 24.04+ / Linux (systemd)",
+    "applicationCategory": "UtilitiesApplication",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://ardinal03.github.io/aexfan/",
+    "downloadUrl": "https://github.com/ardinal03/aexfan/releases/latest",
+    "description": "Hardened Linux thermal guard, hybrid ACPI EC linear fan curve + hp-wmi fallback daemon, native GTK4/Libadwaita GNOME dashboard, and no-sudo NDJSON v1 IPC for HP OMEN laptops."
+  }
+  </script>
+</head>
+<body>
+  <div class="ambient-canvas" aria-hidden="true">
+    <span class="ambient-orb orb-1"></span>
+    <span class="ambient-orb orb-2"></span>
+    <span class="ambient-orb orb-3"></span>
+    <span class="ambient-cursor" id="ambient-cursor"></span>
+    <div class="bg-dot-grid"></div>
+  </div>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#" class="brand" aria-label="AEXFan Home">
+        <img src="assets/favicon.svg" alt="" class="brand-icon" width="34" height="34" />
+        <span class="brand-name">AEXFan <span class="brand-by">by AEX</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="#simulator">Curve Simulator</a>
+        <a href="#features">Capabilities</a>
+        <a href="#security">Hardening</a>
+        <a href="#cli">CLI &amp; IPC</a>
+        <a href="#install">Install</a>
+        <a href="#ecosystem">Ecosystem</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-primary" href="https://github.com/ardinal03/aexfan/releases/latest" target="_blank" rel="noopener">Download v1.1.0</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menu-toggle"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <span class="menu-bar" aria-hidden="true"></span>
+          <span class="menu-bar" aria-hidden="true"></span>
+          <span class="menu-bar" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>AEX ECOSYSTEM · v1.1.0 · UBUNTU 24.04+ GNOME · ZERO PIP DEPS</span>
+          </div>
+          <h1>Tame Your HP OMEN<br /><span class="accent">Fans on Linux.</span></h1>
+          <p class="hero-lead">
+            Skip OMEN Gaming Hub. AEXFan runs a sandboxed <code>systemd</code> daemon
+            (<code>&lt; 40 MB</code> RAM) with verified <strong>ACPI EC</strong> linear curves,
+            automatic <code>hp-wmi</code> fallback, a native <strong>GTK4 + Libadwaita</strong>
+            dashboard, and a no-<code>sudo</code> <strong>NDJSON v1</strong> socket ready for
+            <a href="https://ardinal03.github.io/aexdeck/" class="inline-link" target="_blank" rel="noopener">AEXDeck</a>.
+          </p>
+
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://github.com/ardinal03/aexfan/releases/latest" target="_blank" rel="noopener">
+              Download Ubuntu .deb
+            </a>
+            <a class="btn btn-secondary" href="#simulator">
+              Try Curve Simulator
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/ardinal03/aexfan" target="_blank" rel="noopener">
+              View Source on GitHub
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat">
+              <span class="stat-val">&lt; 40 MB</span>
+              <span class="stat-label">Daemon Memory</span>
+            </div>
+            <div class="stat">
+              <span class="stat-val">0</span>
+              <span class="stat-label">Pip Dependencies</span>
+            </div>
+            <div class="stat">
+              <span class="stat-val">92°C</span>
+              <span class="stat-label">Hard Failsafe</span>
+            </div>
+            <div class="stat">
+              <span class="stat-val">MIT</span>
+              <span class="stat-label">Open Source</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="preview-frame">
+            <img
+              src="assets/og-preview.png"
+              alt="AEXFan Native GTK4/Libadwaita Dashboard & Active Fan Curve Preview"
+              width="640"
+              height="320"
+            />
+            <div class="preview-caption">
+              <span class="mono">dev.aexdeck.AexFan</span>
+              <span>·</span>
+              <span class="mono">/run/aexfan/control.sock</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Fan Curve Simulator -->
+    <section class="section" id="simulator">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">INTERACTIVE THERMAL POLICY</span>
+          <h2>Live Fan Curve &amp; Hysteresis Simulator</h2>
+          <p>
+            Explore AEXFan's exact default <code>config.json</code> piecewise-linear curves,
+            <code>5°C</code> directional cool-down deadband, independent <code>FAN2</code> D3 sleep
+            scaling (<code>0.75×</code>), and universal <code>92°C</code> emergency failsafe.
+          </p>
+        </div>
+
+        <div class="sim-shell">
+          <div class="sim-controls">
+            <div class="sim-group">
+              <span class="sim-label">Power Profile</span>
+              <div class="segmented" role="tablist" aria-label="Power Profile">
+                <button type="button" class="seg-btn" data-profile="silent" role="tab" aria-selected="false">Silent</button>
+                <button type="button" class="seg-btn active" data-profile="balanced" role="tab" aria-selected="true">Balanced</button>
+                <button type="button" class="seg-btn" data-profile="performance" role="tab" aria-selected="false">Performance</button>
+              </div>
+            </div>
+
+            <div class="sim-group">
+              <div class="sim-slider-head">
+                <label class="sim-label" for="temp-slider">Simulated Peak Temp</label>
+                <span class="mono sim-temp-val" id="sim-temp-val">62°C</span>
+              </div>
+              <input id="temp-slider" type="range" min="35" max="100" value="62" step="1" />
+              <div class="sim-range-ticks mono">
+                <span>35°C</span>
+                <span>55°C</span>
+                <span>75°C</span>
+                <span class="tick-danger">92°C Failsafe</span>
+                <span>100°C</span>
+              </div>
+            </div>
+
+            <div class="sim-group sim-toggle-row">
+              <label class="checkbox-pill">
+                <input type="checkbox" id="dgpu-sleep-toggle" checked />
+                <span>NVIDIA dGPU D3 Suspended (<code>FAN2 × 0.75</code>)</span>
+              </label>
+            </div>
+
+            <div class="sim-readouts">
+              <div class="readout-card">
+                <span class="readout-label">FAN1 (CPU)</span>
+                <span class="readout-val mono" id="out-fan1">42%</span>
+                <span class="readout-sub mono" id="out-rpm1">~2,300 RPM</span>
+              </div>
+              <div class="readout-card">
+                <span class="readout-label">FAN2 (GPU)</span>
+                <span class="readout-val mono" id="out-fan2">32%</span>
+                <span class="readout-sub mono" id="out-rpm2">~1,700 RPM</span>
+              </div>
+              <div class="readout-card">
+                <span class="readout-label">CPU Policy</span>
+                <span class="readout-val mono" id="out-gov">schedutil</span>
+                <span class="readout-sub mono" id="out-boost">AMD Boost ON</span>
+              </div>
+              <div class="readout-card">
+                <span class="readout-label">Controller State</span>
+                <span class="readout-val mono" id="out-state">EC Curve</span>
+                <span class="readout-sub mono" id="out-hyst">Hold ≥ 57°C</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-chart-card">
+            <div class="sim-chart-header">
+              <span class="sim-chart-title" id="sim-chart-title">Balanced Curve · 5°C Hysteresis</span>
+              <span class="status-badge" id="sim-status-badge">Normal</span>
+            </div>
+            <svg id="curve-svg" viewBox="0 0 640 310" class="curve-svg" role="img" aria-label="Interactive Fan Curve Graph"></svg>
+            <div class="sim-legend">
+              <span><i class="dot dot-blue"></i>FAN1 Target %</span>
+              <span><i class="dot dot-cyan"></i>FAN2 (D3 Quiet)</span>
+              <span><i class="dot dot-amber"></i>5°C Cool-Down Deadband</span>
+              <span><i class="dot dot-red"></i>92°C Hard Failsafe</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">UNDER THE HOOD</span>
+          <h2>Quiet at Idle, Predictable Under Load</h2>
+          <p>
+            Verified on <strong>HP OMEN 15-en0xxx</strong> (AMD Ryzen 7 4800H + NVIDIA RTX 2060,
+            board <code>8787</code>) on Ubuntu 24.04+ GNOME, with automatic safe fallback for other
+            <code>hp-wmi</code> boards.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card">
+            <div class="card-tag">FAN ENGINE</div>
+            <h3>Hybrid EC Linear Curve + <code>hp-wmi</code> Fallback</h3>
+            <p>
+              Drives smooth piecewise-linear fan curves directly through verified OMEN EC registers
+              with periodic keepalive and transient self-heal retries. Automatically falls back to
+              <code>hp-wmi</code> <code>pwm1_enable</code> hysteresis if EC verification does not pass.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-tag">ZERO SUBPROCESSES</div>
+            <h3>Pure Sysfs &amp; D3-Aware <code>ctypes</code> NVML</h3>
+            <p>
+              Reads <code>k10temp</code>, <code>amdgpu</code>, <code>acpitz</code>, and RAPL
+              <code>energy_uj</code> directly from sysfs. Queries NVIDIA NVML via <code>ctypes</code>
+              only when PCI <code>runtime_status == "active"</code> — never wakes a sleeping dGPU.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-tag">POWER &amp; SLEEP</div>
+            <h3>2-Way PPD Sync, AC/Battery &amp; Suspend Safe</h3>
+            <p>
+              Syncs bidirectionally with GNOME <code>power-profiles-daemon</code>, tunes CPU
+              <code>scaling_governor</code> and AMD Turbo Boost, switches to <code>Silent</code> on
+              battery, and restores BIOS Auto on <code>PrepareForSleep</code> and daemon shutdown.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-tag">NATIVE GNOME UI</div>
+            <h3>GTK4 + Libadwaita Dashboard &amp; Compact Tray</h3>
+            <p>
+              Follows Ubuntu Yaru Light/Dark mode and system accent natively with
+              <code>Adw.ToggleGroup</code>, <code>Gsk.PathBuilder</code> live telemetry charts,
+              <code>Cool 3m</code> countdown, keyboard shortcuts, and <code>0 MB</code> idle RAM when
+              closed.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-tag">NO-SUDO IPC</div>
+            <h3>NDJSON v1 Socket (<code>aexdeck-fan</code>)</h3>
+            <p>
+              Controls profiles, fan modes, timed cool-downs, live config reloads, and push telemetry
+              streams over <code>/run/aexfan/control.sock</code> — ready for scripts, GNOME shortcuts,
+              and <strong>AEXDeck</strong> without <code>sudo</code>.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-tag">DIAGNOSTICS</div>
+            <h3><code>aexfan doctor</code> &amp; Rotating Spike CSV</h3>
+            <p>
+              Inspect thermal spikes (<code>&gt;= 80°C</code>) and failsafes with
+              <code>aexfan spikes</code>, run safe read-only register checks with
+              <code>aexfan probe-ec</code>, and verify your full stack with <code>aexfan doctor</code>.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security Hardening -->
+    <section class="section" id="security">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">DEFENSE IN DEPTH</span>
+          <h2>Hardened by Default on Local Hardware</h2>
+          <p>
+            Zero network listeners, zero cloud telemetry, zero pip dependencies, and strict kernel
+            confinement around every hardware write path.
+          </p>
+        </div>
+
+        <div class="security-grid">
+          <div class="sec-item">
+            <h4>Systemd Sandbox</h4>
+            <p>
+              <code>ProtectSystem=strict</code>, <code>PrivateNetwork=yes</code>,
+              <code>IPAddressDeny=any</code>, <code>ProtectHome=yes</code>,
+              <code>ProtectProc=invisible</code>, <code>MemoryMax=80M</code>, and surgical
+              <code>ReadWritePaths</code>.
+            </p>
+          </div>
+          <div class="sec-item">
+            <h4><code>SO_PEERCRED</code> IPC Auth</h4>
+            <p>
+              Every Unix socket connection is verified against <code>root</code> or the
+              <code>aexdeck-fan</code> group with strict finite JSON parsing (rejects
+              <code>NaN</code>/<code>Infinity</code>) and bounded line/event buffers.
+            </p>
+          </div>
+          <div class="sec-item">
+            <h4>Read-Only EC Gate</h4>
+            <p>
+              EC writes stay locked until board allowlist, CPU temp sanity, BIOS control byte, and
+              live RPM consistency all pass. Shutdown and suspend always restore HP BIOS Auto.
+            </p>
+          </div>
+          <div class="sec-item">
+            <h4>TOCTOU-Safe I/O</h4>
+            <p>
+              All config, lock, state, sysfs, and EC file operations enforce <code>O_NOFOLLOW</code>,
+              <code>S_ISREG</code>, strict byte caps, and trusted ownership checks.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLI & IPC -->
+    <section class="section" id="cli">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">TERMINAL &amp; SOCKET</span>
+          <h2>CLI &amp; NDJSON v1 IPC Protocol</h2>
+          <p>
+            Control AEXFan from the terminal, GNOME keyboard shortcuts, or your own tools without
+            password prompts.
+          </p>
+        </div>
+
+        <div class="code-tabs">
+          <div class="tab-bar" role="tablist" aria-label="Code examples">
+            <button type="button" class="tab-btn active" data-tab="cli-cmds" role="tab" aria-selected="true">CLI Reference</button>
+            <button type="button" class="tab-btn" data-tab="ndjson" role="tab" aria-selected="false">NDJSON v1 IPC</button>
+            <button type="button" class="tab-btn" data-tab="go-snippet" role="tab" aria-selected="false">Go / AEXDeck Client</button>
+          </div>
+
+          <div class="tab-panel active" id="tab-cli-cmds">
+            <div class="code-box">
+              <button type="button" class="copy-btn" data-copy-target="code-cli">Copy</button>
+              <pre><code id="code-cli">aexfan                      # Live daemon status, temps, watts &amp; RPM
+aexfan ui                   # Open native GTK4/Libadwaita GNOME Dashboard
+aexfan watch                # Stream live NDJSON telemetry in terminal
+aexfan silent | balanced | perf
+aexfan curve | bios | max   # Switch fan mode (or: aexfan max --for 5m)
+aexfan cooldown             # Quick 3-minute Max Fan cool-down
+aexfan spikes --summary     # Inspect thermal spikes &amp; failsafe log
+aexfan doctor               # Full read-only system &amp; hardware diagnostic</code></pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tab-ndjson">
+            <div class="code-box">
+              <button type="button" class="copy-btn" data-copy-target="code-ndjson">Copy</button>
+              <pre><code id="code-ndjson"># Unix Domain Socket: /run/aexfan/control.sock (0660 root:aexdeck-fan)
+{"v":1,"cmd":"status"}
+{"v":1,"cmd":"set_profile","profile":"performance"}
+{"v":1,"cmd":"set_fan_mode","mode":"max","duration_sec":180}
+{"v":1,"cmd":"get_config"}
+{"v":1,"cmd":"reload"}
+{"v":1,"cmd":"subscribe"}   # Continuous live status push stream</code></pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tab-go-snippet">
+            <div class="code-box">
+              <button type="button" class="copy-btn" data-copy-target="code-go">Copy</button>
+              <pre><code id="code-go">conn, err := net.DialTimeout("unix", "/run/aexfan/control.sock", 2*time.Second)
+if err != nil {
+    return err
+}
+defer conn.Close()
+_, _ = conn.Write([]byte(`{"v":1,"cmd":"set_profile","profile":"performance"}` + "\n"))
+line, _ := bufio.NewReader(conn).ReadBytes('\n')</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Installation -->
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">GET STARTED</span>
+          <h2>Install on Ubuntu 24.04 LTS+</h2>
+          <p>
+            Install the signed-checksum Debian package from GitHub Releases or run the source
+            installer directly. Zero Python packages downloaded from PyPI.
+          </p>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-card">
+            <span class="install-badge">RECOMMENDED</span>
+            <h3>Option A — Debian Package (<code>.deb</code>)</h3>
+            <p>
+              Download <code>aexfan_1.1.0_all.deb</code> and <code>SHA256SUMS.txt</code> from
+              <a class="inline-link" href="https://github.com/ardinal03/aexfan/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>:
+            </p>
+            <div class="code-box">
+              <button type="button" class="copy-btn" data-copy-target="code-deb">Copy</button>
+              <pre><code id="code-deb">sha256sum -c SHA256SUMS.txt --ignore-missing
+sudo apt install ./aexfan_1.1.0_all.deb
+aexfan doctor</code></pre>
+            </div>
+          </div>
+
+          <div class="install-card">
+            <span class="install-badge badge-muted">FROM SOURCE</span>
+            <h3>Option B — Source Installer</h3>
+            <p>
+              Clone the repository and install the systemd daemon, CLI, udev rule, and GNOME UI:
+            </p>
+            <div class="code-box">
+              <button type="button" class="copy-btn" data-copy-target="code-src">Copy</button>
+              <pre><code id="code-src">git clone https://github.com/ardinal03/aexfan.git
+cd aexfan &amp;&amp; sudo ./scripts/install-system-service.sh
+aexfan doctor</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="tray-callout">
+          <div>
+            <h4>Optional: GNOME Top Bar System Tray</h4>
+            <p>Live temperature &amp; profile indicator (<code>62°C B</code>) with 4-item dropdown and cgroup-isolated UI launcher.</p>
+          </div>
+          <div class="code-box compact">
+            <button type="button" class="copy-btn" data-copy-target="code-tray">Copy</button>
+            <pre><code id="code-tray">systemctl --user daemon-reload &amp;&amp; systemctl --user enable --now aexfan-tray.service</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AEX Ecosystem -->
+    <section class="section" id="ecosystem">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">AEX ECOSYSTEM</span>
+          <h2>More Local-First Tools by ardinal03</h2>
+          <p>Small, focused utilities for Ubuntu GNOME and Android that stay off the cloud and out of your way.</p>
+        </div>
+
+        <div class="eco-grid">
+          <a class="eco-card" href="https://ardinal03.github.io/aexdeck/" target="_blank" rel="noopener">
+            <span class="card-tag">CONTROL DECK · GO + KOTLIN</span>
+            <h3>AEXDeck</h3>
+            <p>Turn a spare Android phone or tablet into a local Wi-Fi control deck for Ubuntu GNOME.</p>
+          </a>
+          <a class="eco-card eco-current" href="https://ardinal03.github.io/aexfan/">
+            <span class="card-tag">THIS PROJECT · PYTHON + GTK4</span>
+            <h3>AEXFan</h3>
+            <p>Linear ACPI EC fan curves, thermal guard daemon, and native GTK4 dashboard for HP OMEN on Linux.</p>
+          </a>
+          <a class="eco-card" href="https://ardinal03.github.io/aexpack/" target="_blank" rel="noopener">
+            <span class="card-tag">UBUNTU CLEANUP · PYTHON + GTK4</span>
+            <h3>AEXPack</h3>
+            <p>Expose hidden Snap, APT, and Flatpak storage bloat on Ubuntu GNOME and clean it safely.</p>
+          </a>
+          <a class="eco-card" href="https://ardinal03.github.io/aextube/" target="_blank" rel="noopener">
+            <span class="card-tag">ANDROID TV · KOTLIN + MEDIA3</span>
+            <h3>AEXTube</h3>
+            <p>6 MB client-only IPTV player for Android TV and 1 GB RAM STBs with LAN QR playlist upload.</p>
+          </a>
+          <a class="eco-card" href="https://ardinal03.github.io/aextv/" target="_blank" rel="noopener">
+            <span class="card-tag">CUSTOM TV OS · KOTLIN + C</span>
+            <h3>AEX TV OS</h3>
+            <p>Fast, ad-free custom Android TV OS built to revive legacy 1 GB RAM set-top boxes (ZTE B860H v1.1).</p>
+          </a>
+          <a class="eco-card" href="https://ardinal03.github.io/gekka/" target="_blank" rel="noopener">
+            <span class="card-tag">CAMERA STUDIO · KOTLIN + OPENGL</span>
+            <h3>Gekka</h3>
+            <p>100% offline film and digicam camera studio with 17 bundled 3D LUTs for Galaxy flagships.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/favicon.svg" alt="" width="24" height="24" />
+        <span><strong>AEXFan</strong> · MIT License · Copyright (c) 2026 <a class="inline-link" href="https://github.com/ardinal03" target="_blank" rel="noopener">ardinal03</a> (AEX Ecosystem)</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/ardinal03/aexfan" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/ardinal03/aexfan/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/ardinal03/aexfan/blob/main/docs/IPC_PROTOCOL.md" target="_blank" rel="noopener">IPC Protocol</a>
+        <a href="https://github.com/ardinal03/aexfan/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+        <a href="https://github.com/ardinal03/aexfan/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

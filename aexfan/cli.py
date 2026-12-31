@@ -25,7 +25,7 @@ from . import (
 )
 from .config import Config, default_config_path
 from .daemon import run_daemon
-from .ec import format_ec_dump, probe_ec, read_ec_dump
+from .ec import format_ec_dump, probe_ec, read_dmi_info, read_ec_dump
 from .fan_backend import discover_fan_device, mode_label
 from .ipc import default_socket_path, ipc_request, ipc_subscribe
 from .power import read_cpu_boost, read_cpu_governor
@@ -369,6 +369,112 @@ def run_probe_ec(dump_hex: bool = False) -> int:
     return 0 if res.verified else 1
 
 
+def _read_os_pretty_name() -> str:
+    try:
+        for line in Path("/etc/os-release").read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("PRETTY_NAME="):
+                return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "Linux"
+
+
+def _check_gi_module(module_name: str, version: str) -> bool:
+    try:
+        import gi  # type: ignore
+
+        try:
+            versions = gi.Repository.get_default().enumerate_versions(module_name)
+            return version in versions
+        except Exception:
+            gi.require_version(module_name, version)
+            return True
+    except Exception:
+        return False
+
+
+def run_doctor(config_path: Path, socket_path: Optional[Path] = None) -> int:
+    """Print a copy-pasteable, read-only system diagnostic report (for troubleshooting & bug reports)."""
+    import grp
+    import platform
+
+    print(f"AEXFan Doctor (v{VERSION})")
+    print("=" * 48)
+    print(f"OS / Kernel : {_read_os_pretty_name()} ({platform.release()})")
+    print(f"Python      : {platform.python_version()} ({sys.executable})")
+
+    board, product, bios = read_dmi_info()
+    print(f"Hardware    : {product or 'n/a'} | board={board or 'n/a'} | BIOS={bios or 'n/a'}")
+
+    # Group membership check
+    uid = os.getuid()
+    in_fan_group = uid == 0
+    group_exists = False
+    try:
+        g = grp.getgrnam("aexdeck-fan")
+        group_exists = True
+        if g.gr_gid in os.getgroups() or g.gr_gid == os.getgid():
+            in_fan_group = True
+    except KeyError:
+        pass
+    if uid == 0:
+        grp_status = "OK (running as root)"
+    elif in_fan_group:
+        grp_status = "OK (current session is in aexdeck-fan)"
+    elif group_exists:
+        grp_status = "WARN (user not in aexdeck-fan — run: sudo usermod -aG aexdeck-fan $USER && re-login)"
+    else:
+        grp_status = "WARN (group aexdeck-fan does not exist — install via .deb or install-system-service.sh)"
+    print(f"Group Auth  : {grp_status}")
+
+    # Config validation
+    if config_path.exists():
+        _, warnings = Config.load_with_errors(config_path, enforce_strict_perms=True)
+        cfg_status = "OK" if not warnings else f"WARN ({'; '.join(warnings[:2])})"
+    else:
+        cfg_status = "WARN (file not found; defaults active)"
+    print(f"Config      : {config_path} -> {cfg_status}")
+
+    # Live IPC socket check
+    sock = socket_path or default_socket_path(for_client=True)
+    ipc_status = "OFFLINE"
+    try:
+        resp = ipc_request({"cmd": "status"}, socket_path=sock, timeout=1.0)
+        if resp.get("ok") and isinstance(resp.get("data"), dict):
+            d = resp["data"]
+            ipc_status = (
+                f"OK (pid={d.get('pid')}, backend={d.get('backend')}, "
+                f"profile={d.get('profile')}, fan_mode={d.get('fan_mode')}, failsafe={d.get('failsafe_active')})"
+            )
+        else:
+            ipc_status = f"WARN ({resp.get('error', 'unexpected response')})"
+    except OSError as exc:
+        ipc_status = f"OFFLINE ({exc})"
+    print(f"Daemon IPC  : {sock} -> {ipc_status}")
+
+    # Hardware fan backend & EC probe
+    dev = discover_fan_device()
+    if dev is not None:
+        hw_mode = mode_label(read_bounded_text(dev.pwm_enable_path))
+        print(f"Fan Device  : OK ({dev.driver} @ {dev.pwm_enable_path}, writable={dev.writable}, mode={hw_mode})")
+    else:
+        print("Fan Device  : WARN (no controllable hwmon pwm*_enable device found)")
+
+    ec_loaded = Path("/sys/module/ec_sys").is_dir()
+    ec_res = probe_ec()
+    ec_detail = ec_res.reasons[0] if ec_res.reasons else "ok"
+    print(
+        f"EC Backend  : ec_sys_loaded={ec_loaded}, available={ec_res.available}, "
+        f"writable={ec_res.writable}, verified={ec_res.verified} ({ec_detail})"
+    )
+
+    # Desktop UI / Tray optional runtimes
+    ui_ok = _check_gi_module("Gtk", "4.0") and _check_gi_module("Adw", "1")
+    tray_ok = _check_gi_module("Gtk", "3.0") and _check_gi_module("AyatanaAppIndicator3", "0.1")
+    print(f"Desktop UI  : GTK4+Libadwaita={'OK' if ui_ok else 'missing'} | Tray(GTK3+Ayatana)={'OK' if tray_ok else 'missing'}")
+    return 0
+
+
 def run_watch(socket_path: Optional[Path] = None) -> int:
     try:
         for ev in ipc_subscribe(socket_path=socket_path):
@@ -448,11 +554,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             "spikes",
             "ui",
             "probe-ec",
+            "doctor",
             "reload",
             "validate",
             "daemon",
         ),
-        help="Control subcommand (e.g. silent, balanced, perf, curve, bios, max, cooldown, status, watch, spikes, ui, probe-ec)",
+        help="Control subcommand (e.g. silent, balanced, perf, curve, bios, max, cooldown, status, watch, spikes, ui, probe-ec, doctor)",
     )
     args = parser.parse_args(argv)
 
@@ -467,6 +574,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.command == "probe-ec":
         return run_probe_ec(dump_hex=args.dump)
+
+    if args.command == "doctor":
+        return run_doctor(config_path=config_path, socket_path=args.socket)
 
     if args.command in SUBCOMMAND_PROFILE_MAP:
         return _send_ipc_command(

@@ -86,6 +86,10 @@ KNOWN_CONFIG_KEYS = frozenset(
 )
 
 
+def _reject_nonfinite_json(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant not allowed: {token!r}")
+
+
 def log(msg: str) -> None:
     ts = time.strftime("%H:%M:%S")
     print(f"[{ts}] {msg}", flush=True)
@@ -227,7 +231,7 @@ class Config:
             os.close(fd)
 
         try:
-            raw = json.loads(content)
+            raw = json.loads(content, parse_constant=_reject_nonfinite_json)
         except Exception as exc:
             warnings.append(f"failed to parse config {path} ({exc}); using defaults")
             return cfg, warnings
@@ -263,7 +267,7 @@ class Config:
             if key not in raw:
                 return default
             val = raw[key]
-            if isinstance(val, bool) or not isinstance(val, (int, float)):
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
                 warnings.append(f"invalid int for {key}; using {default}")
                 return default
             num = int(val)

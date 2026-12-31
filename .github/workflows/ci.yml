@@ -4,16 +4,25 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
+    name: Test, Validate & Build .deb
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install validation tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends desktop-file-utils
@@ -23,13 +32,21 @@ jobs:
 
       - name: Validate shell scripts & desktop entry
         run: |
-          bash -n scripts/install-system-service.sh scripts/uninstall-system-service.sh
+          bash -n scripts/install-system-service.sh scripts/uninstall-system-service.sh scripts/package.sh
           desktop-file-validate desktop/dev.aexdeck.AexFan.desktop
 
-      - name: Validate default config.json
+      - name: Validate default config.json & CLI smoke check
         run: |
           chmod 0600 config.json
+          ./bin/aexfan --version
           ./bin/aexfan --config ./config.json validate
+          ./bin/aexfan --config ./config.json doctor
 
       - name: Run unit & security hardening test suite
         run: /usr/bin/python3 -I -B -W error::ResourceWarning -m unittest discover -s tests -v
+
+      - name: Build & verify Debian package (.deb)
+        run: |
+          ./scripts/package.sh
+          dpkg-deb --info dist/aexfan_*_all.deb
+          dpkg-deb --contents dist/aexfan_*_all.deb

@@ -685,7 +685,7 @@ def run_daemon(cfg: Config, config_path: Path, dry_run: bool = False) -> int:
                             log(f"ERROR: {err}")
                             last_error_msg = err
 
-                # Update live snapshot & push to IPC subscribers (Tray, AEXDeck, ofg watch)
+                # Update live snapshot & push to IPC subscribers (Tray, AEXDeck, aexfan watch)
                 current_hwmon_after = backend.read_hwmon_mode()
                 latest_state = _build_snapshot(
                     temps=temps,

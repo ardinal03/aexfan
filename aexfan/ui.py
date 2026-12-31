@@ -1,4 +1,4 @@
-"""Native GTK4 + Libadwaita live dashboard for AEXFan (AEXDeck Dark-Slate Glass Design System)."""
+"""Minimal native Ubuntu / Libadwaita live dashboard for AEXFan (AEXPack Design System)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Deque, Dict, List, Optional, Tuple
+from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 
 from . import (
     FAN_CONTROL_BIOS,
@@ -157,7 +157,7 @@ def temp_severity(temp_c: Optional[float], failsafe: bool = False) -> str:
 
 
 def format_status_pill(data: Optional[Dict[str, Any]]) -> str:
-    """Format compact HeaderBar status pill like 'EC · AC' or 'Offline'."""
+    """Format compact HeaderBar status text like 'EC · AC' or 'Offline'."""
     if not data:
         return "Offline"
     backend = _sanitize_text(data.get("backend"), max_len=12, fallback="?").upper()
@@ -208,208 +208,92 @@ def load_fallback_config_dict() -> Dict[str, Any]:
         return Config().to_public_dict()
 
 
-# AEXDeck / AEXPack Unified Dark-Slate Glass Design System + High-Contrast Follow-System fallback
+# AEXFan — Minimal Native Ubuntu / Libadwaita Companion Stylesheet (aligned with AEXPack)
+# Defers all primary surfaces (window, headerbar, cards, preferences groups, rows,
+# toggles, progress bars, dialogs, banners) to native Ubuntu Yaru / Libadwaita colors
+# and the user's system accent (@accent_color / @accent_bg_color).
 UI_CSS = """
-/* ---- Unified AEX Ecosystem Dark-Slate Glass Theme (default) ---- */
-window.aex-dark-slate {
-    background-color: #0D1017;
-    background-image: radial-gradient(circle at 18% 0%, rgba(79, 140, 255, 0.09), transparent 48%);
-    color: #F1F5F9;
-}
-
-window.aex-dark-slate headerbar {
-    background-color: rgba(17, 22, 34, 0.92);
-    border-bottom: 1px solid #1F2A3E;
-    box-shadow: none;
-}
-
-window.aex-dark-slate .card,
-window.aex-dark-slate .boxed-list {
-    background-color: rgba(21, 26, 36, 0.88);
-    border: 1px solid #1F2A3E;
-    box-shadow: inset 0 1px 0 rgba(241, 245, 249, 0.05);
-}
-
-window.aex-dark-slate .boxed-list > row {
-    background-color: transparent;
-}
-
-window.aex-dark-slate .boxed-list > row:not(:last-child) {
-    border-bottom: 1px solid rgba(31, 42, 62, 0.7);
-}
-
-window.aex-dark-slate .aex-seg-btn {
-    background-color: rgba(13, 16, 23, 0.65);
-    border: 1px solid #1F2A3E;
-    color: #CBD5E1;
-}
-
-window.aex-dark-slate .aex-seg-btn:hover {
-    background-color: rgba(31, 42, 62, 0.72);
-    color: #F1F5F9;
-}
-
-window.aex-dark-slate .aex-seg-btn:checked {
-    background-image: linear-gradient(135deg, #38BDF8, #4F8CFF);
-    border-color: transparent;
-    color: #0B1120;
-    font-weight: 700;
-}
-
-window.aex-dark-slate .aex-cooldown-btn {
-    background-color: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    color: #38BDF8;
-}
-
-window.aex-dark-slate .aex-cooldown-btn:hover {
-    background-color: rgba(56, 189, 248, 0.22);
-}
-
-window.aex-dark-slate .aex-cooldown-btn.suggested-action {
-    background-image: linear-gradient(135deg, #38BDF8, #4F8CFF);
-    border-color: transparent;
-    color: #0B1120;
-    font-weight: 700;
-}
-
-window.aex-dark-slate progressbar.aex-fan-bar > trough {
-    background-color: #1D2433;
+/* ---- Header Status Indicator ---- */
+.aex-status-dot {
+    min-width: 7px;
     min-height: 7px;
     border-radius: 999px;
 }
 
-window.aex-dark-slate progressbar.aex-fan-bar > trough > progress {
-    background-image: linear-gradient(90deg, #38BDF8, #4F8CFF);
-    min-height: 7px;
-    border-radius: 999px;
+.aex-status-dot-idle {
+    background-color: alpha(currentColor, 0.42);
 }
 
-window.aex-dark-slate progressbar.aex-fan-bar-hot > trough > progress {
-    background-image: linear-gradient(90deg, #F59E0B, #EF4444);
+.aex-status-dot-ok {
+    background-color: #26A269;
 }
 
-window.aex-dark-slate .aex-metric-value {
-    color: #82B6FF;
+.aex-status-dot-warn {
+    background-color: #E5A50A;
 }
 
-window.aex-dark-slate .temp-normal { color: #34D399; }
-window.aex-dark-slate .temp-warning { color: #FBBF24; }
-window.aex-dark-slate .temp-critical { color: #F87171; }
-window.aex-dark-slate .temp-unknown { color: #94A3B8; }
-
-window.aex-dark-slate .aex-badge-cyan {
-    background-color: rgba(56, 189, 248, 0.16);
-    color: #38BDF8;
+.aex-status-dot-danger {
+    background-color: #E01B24;
 }
 
-window.aex-dark-slate .aex-badge-blue {
-    background-color: rgba(79, 140, 255, 0.18);
-    color: #82B6FF;
+.aex-header-status {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.80em;
+    font-weight: 500;
+    opacity: 0.68;
 }
 
-window.aex-dark-slate .aex-badge-emerald {
-    background-color: rgba(16, 185, 129, 0.16);
-    color: #34D399;
+/* ---- Native Cards & Metric Typography (AEXPack Grammar) ---- */
+.aex-content-card {
+    padding: 16px 18px;
+    border-radius: 12px;
 }
-
-window.aex-dark-slate .aex-badge-violet {
-    background-color: rgba(139, 92, 246, 0.18);
-    color: #C4B5FD;
-}
-
-window.aex-dark-slate .aex-badge-warn {
-    background-color: rgba(245, 158, 11, 0.18);
-    color: #FBBF24;
-}
-
-window.aex-dark-slate .aex-badge-danger {
-    background-color: rgba(239, 68, 68, 0.20);
-    color: #F87171;
-}
-
-window.aex-dark-slate .aex-badge-muted {
-    background-color: rgba(148, 163, 184, 0.16);
-    color: #94A3B8;
-}
-
-window.aex-dark-slate .aex-sensor-tile {
-    background-color: rgba(13, 16, 23, 0.52);
-    border: 1px solid rgba(31, 42, 62, 0.85);
-}
-
-/* ---- Light / Follow-System High-Contrast Semantic Styles ---- */
-.aex-badge {
-    border-radius: 999px;
-    padding: 3px 10px;
-    font-size: 0.76em;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-}
-
-.aex-badge-cyan {
-    background-color: rgba(2, 132, 199, 0.14);
-    color: #0369A1;
-}
-
-.aex-badge-blue {
-    background-color: rgba(37, 99, 235, 0.14);
-    color: #1D4ED8;
-}
-
-.aex-badge-emerald {
-    background-color: rgba(5, 150, 105, 0.14);
-    color: #047857;
-}
-
-.aex-badge-violet {
-    background-color: rgba(124, 58, 237, 0.14);
-    color: #6D28D9;
-}
-
-.aex-badge-warn {
-    background-color: rgba(217, 119, 6, 0.15);
-    color: #B45309;
-}
-
-.aex-badge-danger {
-    background-color: rgba(220, 38, 38, 0.15);
-    color: #B91C1C;
-}
-
-.aex-badge-muted {
-    background-color: rgba(71, 85, 105, 0.14);
-    color: #475569;
-}
-
-.temp-normal { color: #047857; }
-.temp-warning { color: #B45309; }
-.temp-critical { color: #B91C1C; }
-.temp-unknown { opacity: 0.6; }
 
 .aex-metric-card {
-    padding: 13px 14px;
-    border-radius: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px alpha(currentColor, 0.06);
 }
 
+.aex-metric-icon {
+    opacity: 0.92;
+}
+
+.aex-metric-icon-amber { color: #D97706; }
+.aex-metric-icon-cyan  { color: #0284C7; }
+.aex-metric-icon-blue  { color: #2563EB; }
+.aex-metric-icon-green { color: #059669; }
+.aex-metric-icon-red   { color: #DC2626; }
+
+window.aex-native-dark .aex-metric-icon-amber { color: #FBBF24; }
+window.aex-native-dark .aex-metric-icon-cyan  { color: #38BDF8; }
+window.aex-native-dark .aex-metric-icon-blue  { color: #60A5FA; }
+window.aex-native-dark .aex-metric-icon-green { color: #34D399; }
+window.aex-native-dark .aex-metric-icon-red   { color: #F87171; }
+
 .aex-metric-value {
-    font-family: "Ubuntu Mono", monospace;
     font-variant-numeric: tabular-nums;
-    font-size: 1.55em;
+    font-size: 1.75em;
     font-weight: 800;
-    color: #1D4ED8;
+    letter-spacing: -0.02em;
 }
 
 .aex-metric-label {
-    font-size: 0.82em;
+    font-size: 0.85em;
     font-weight: 600;
-    opacity: 0.84;
+    opacity: 0.82;
+}
+
+.aex-metric-meta {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.76em;
+    font-weight: 600;
+    opacity: 0.56;
 }
 
 .aex-metric-sub {
-    font-family: "Ubuntu Mono", monospace;
     font-variant-numeric: tabular-nums;
-    font-size: 0.74em;
+    font-size: 0.76em;
     opacity: 0.66;
 }
 
@@ -418,46 +302,94 @@ window.aex-dark-slate .aex-sensor-tile {
     font-variant-numeric: tabular-nums;
 }
 
-.aex-section-card {
-    padding: 14px 16px;
-    border-radius: 14px;
-}
-
-.aex-sensor-tile {
-    padding: 10px 12px;
-    border-radius: 10px;
-    background-color: alpha(@window_fg_color, 0.045);
-}
-
-.aex-tile-value {
-    font-family: "Ubuntu Mono", monospace;
+.aex-row-value {
     font-variant-numeric: tabular-nums;
-    font-size: 1.15em;
-    font-weight: 800;
+    font-size: 0.96em;
+    font-weight: 700;
 }
 
-.aex-seg-btn {
-    padding-top: 7px;
-    padding-bottom: 7px;
-    font-weight: 600;
+/* ---- Minimal Borderless Semantic Tags (Auto-Adaptive Light & Dark) ---- */
+.aex-badge {
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 0.75em;
+    font-weight: 700;
+    letter-spacing: 0.02em;
 }
+
+.aex-badge-cyan {
+    background-color: rgba(2, 132, 199, 0.13);
+    color: #0369A1;
+}
+
+.aex-badge-blue {
+    background-color: rgba(37, 99, 235, 0.13);
+    color: #1D4ED8;
+}
+
+.aex-badge-green {
+    background-color: rgba(5, 150, 105, 0.13);
+    color: #047857;
+}
+
+.aex-badge-warn {
+    background-color: rgba(217, 119, 6, 0.15);
+    color: #B45309;
+}
+
+.aex-badge-danger {
+    background-color: rgba(220, 38, 38, 0.14);
+    color: #B91C1C;
+}
+
+.aex-badge-muted {
+    background-color: alpha(currentColor, 0.10);
+    color: alpha(currentColor, 0.78);
+}
+
+window.aex-native-dark .aex-badge-cyan {
+    background-color: rgba(56, 189, 248, 0.16);
+    color: #7DD3FC;
+}
+
+window.aex-native-dark .aex-badge-blue {
+    background-color: rgba(96, 165, 250, 0.17);
+    color: #93C5FD;
+}
+
+window.aex-native-dark .aex-badge-green {
+    background-color: rgba(52, 211, 153, 0.16);
+    color: #6EE7B7;
+}
+
+window.aex-native-dark .aex-badge-warn {
+    background-color: rgba(251, 191, 36, 0.18);
+    color: #FCD34D;
+}
+
+window.aex-native-dark .aex-badge-danger {
+    background-color: rgba(248, 113, 113, 0.18);
+    color: #FCA5A5;
+}
+
+window.aex-native-dark .aex-badge-muted {
+    background-color: alpha(currentColor, 0.11);
+    color: alpha(currentColor, 0.78);
+}
+
+/* ---- Subtle Temperature Severity Tints ---- */
+.temp-warning { color: #B45309; }
+.temp-critical { color: #B91C1C; }
+.temp-unknown { opacity: 0.56; }
+
+window.aex-native-dark .temp-warning { color: #FBBF24; }
+window.aex-native-dark .temp-critical { color: #F87171; }
 
 .aex-cooldown-btn {
-    font-size: 0.78em;
-    font-weight: 700;
-    padding: 2px 11px;
-    min-height: 24px;
-    border-radius: 999px;
-}
-
-progressbar.aex-fan-bar > trough {
-    min-height: 7px;
-    border-radius: 999px;
-}
-
-progressbar.aex-fan-bar > trough > progress {
-    min-height: 7px;
-    border-radius: 999px;
+    min-height: 26px;
+    padding: 2px 10px;
+    font-size: 0.80em;
+    font-weight: 600;
 }
 """
 
@@ -476,6 +408,7 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
         return 1
 
     explicit_sock = socket_path
+    has_toggle_group = hasattr(Adw, "ToggleGroup") and hasattr(Adw, "Toggle")
 
     def _resolve_sock() -> Path:
         return explicit_sock or default_socket_path(for_client=True)
@@ -484,17 +417,33 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
         try:
             return bool(Adw.StyleManager.get_default().get_dark())
         except Exception:
-            return True
+            return False
 
     def _rgba(r: float, g: float, b: float, a: float = 1.0) -> Gdk.RGBA:
         c = Gdk.RGBA()
         c.red, c.green, c.blue, c.alpha = float(r), float(g), float(b), float(a)
         return c
 
+    def _parse_rgba(color_hex: str) -> Gdk.RGBA:
+        c = Gdk.RGBA()
+        if not c.parse(color_hex):
+            c.parse("#3584e4")
+        return c
+
     def _pt(x: float, y: float) -> Graphene.Point:
         p = Graphene.Point()
         p.init(float(x), float(y))
         return p
+
+    def _make_rect(x: float, y: float, w: float, h: float) -> Graphene.Rect:
+        r = Graphene.Rect()
+        r.init(float(x), float(y), max(0.0, float(w)), max(0.0, float(h)))
+        return r
+
+    def _make_rounded_rect(x: float, y: float, w: float, h: float, radius: float) -> Gsk.RoundedRect:
+        rr = Gsk.RoundedRect()
+        rr.init_from_rect(_make_rect(x, y, w, h), float(radius))
+        return rr
 
     def _gsk_stroke_polyline(
         snapshot: Gtk.Snapshot,
@@ -558,8 +507,56 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
         snapshot.append_layout(layout, color)
         snapshot.restore()
 
+    def _make_preferences_group(title: str = "", description: str = "") -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup()
+        if title:
+            group.set_title(GLib.markup_escape_text(title))
+        if description:
+            group.set_description(GLib.markup_escape_text(description))
+        return group
+
+    def _make_action_row(title: str, subtitle: str = "") -> Adw.ActionRow:
+        row = Adw.ActionRow()
+        row.set_use_markup(False)
+        row.set_title(title)
+        if subtitle:
+            row.set_subtitle(subtitle)
+        return row
+
+    def _make_section_header(title: str, subtitle: str = "") -> Gtk.Box:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        t = Gtk.Label(label=title, xalign=0.0)
+        t.add_css_class("heading")
+        box.append(t)
+        if subtitle:
+            s = Gtk.Label(label=subtitle, xalign=0.0, wrap=True)
+            s.add_css_class("dim-label")
+            s.add_css_class("caption")
+            box.append(s)
+        return box
+
+    class _ColorDot(Gtk.Widget):
+        """Circular legend dot rendered via Gtk.Snapshot (exact AEXPack StorageBar style)."""
+
+        def __init__(self, color_hex: str, size: int = 8) -> None:
+            super().__init__()
+            self._rgba = _parse_rgba(color_hex)
+            self.set_size_request(size, size)
+            self.set_valign(Gtk.Align.CENTER)
+            self.set_halign(Gtk.Align.CENTER)
+
+        def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
+            w = float(self.get_width())
+            h = float(self.get_height())
+            if w <= 0 or h <= 0:
+                return
+            radius = min(w, h) / 2.0
+            snapshot.push_rounded_clip(_make_rounded_rect(0.0, 0.0, w, h, radius))
+            snapshot.append_color(self._rgba, _make_rect(0.0, 0.0, w, h))
+            snapshot.pop()
+
     class _VectorCanvas(Gtk.Widget):
-        """Native GPU-accelerated GTK4 vector widget using Gsk.PathBuilder (no gi-cairo required)."""
+        """Native GPU-accelerated GTK4 vector widget using Gsk.PathBuilder."""
 
         def __init__(self, height: int, draw_fn: Any) -> None:
             super().__init__()
@@ -579,11 +576,72 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             if w > 0 and h > 0:
                 self._draw_fn(self, snapshot, w, h)
 
+    class _SegmentedControl:
+        """Uses native Libadwaita Adw.ToggleGroup (1.7+) with linked Gtk.ToggleButton fallback."""
+
+        def __init__(
+            self,
+            items: List[Tuple[str, str]],
+            on_changed: Callable[[str], None],
+        ) -> None:
+            self._on_changed = on_changed
+            self._suppress = False
+            self._buttons: Dict[str, Gtk.ToggleButton] = {}
+            self._toggle_group: Optional[Any] = None
+
+            if has_toggle_group:
+                tg = Adw.ToggleGroup()
+                tg.set_homogeneous(True)
+                tg.set_hexpand(True)
+                for key, label in items:
+                    tg.add(Adw.Toggle(label=label, name=key))
+                tg.connect("notify::active-name", self._on_tg_changed)
+                self._toggle_group = tg
+                self.widget: Gtk.Widget = tg
+            else:
+                box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+                box.add_css_class("linked")
+                box.set_homogeneous(True)
+                group_leader: Optional[Gtk.ToggleButton] = None
+                for key, label in items:
+                    btn = Gtk.ToggleButton(label=label)
+                    if group_leader is not None:
+                        btn.set_group(group_leader)
+                    else:
+                        group_leader = btn
+                    btn.connect("toggled", self._on_btn_toggled, key)
+                    self._buttons[key] = btn
+                    box.append(btn)
+                self.widget = box
+
+        def _on_tg_changed(self, tg: Any, _pspec: Any) -> None:
+            if self._suppress:
+                return
+            name = tg.get_active_name()
+            if name:
+                self._on_changed(str(name))
+
+        def _on_btn_toggled(self, btn: Gtk.ToggleButton, key: str) -> None:
+            if self._suppress or not btn.get_active():
+                return
+            self._on_changed(key)
+
+        def set_active(self, key: str) -> None:
+            self._suppress = True
+            try:
+                if self._toggle_group is not None:
+                    if self._toggle_group.get_active_name() != key:
+                        self._toggle_group.set_active_name(key)
+                elif key in self._buttons and not self._buttons[key].get_active():
+                    self._buttons[key].set_active(True)
+            finally:
+                self._suppress = False
+
     class AexFanWindow(Adw.ApplicationWindow):
-        def __init__(self, app: Adw.Application, dark_slate: bool = True) -> None:
+        def __init__(self, app: Adw.Application) -> None:
             super().__init__(application=app, title=APP_TITLE)
-            self.set_default_size(510, 720)
-            self.set_size_request(420, 540)
+            self.set_default_size(560, 740)
+            self.set_size_request(420, 520)
 
             self._stop_ev = threading.Event()
             self._closed = False
@@ -597,9 +655,12 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             self._config_data: Dict[str, Any] = load_fallback_config_dict()
 
             self._build_ui()
+
+            # Defer theme entirely to Ubuntu system Light/Dark (exact AEXPack behavior)
             self._style_mgr = Adw.StyleManager.get_default()
+            self._style_mgr.set_color_scheme(Adw.ColorScheme.DEFAULT)
             self._style_sig = self._style_mgr.connect("notify::dark", self._on_theme_changed)
-            self.apply_dark_slate(dark_slate)
+            self._sync_native_dark_class()
 
             self.connect("close-request", self._on_close_request)
             self._cmd_thread = threading.Thread(
@@ -616,36 +677,44 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             )
             self._sub_thread.start()
 
-        def apply_dark_slate(self, enabled: bool) -> None:
-            if enabled:
-                self._style_mgr.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
-                self.add_css_class("aex-dark-slate")
+        def _sync_native_dark_class(self) -> None:
+            if _is_dark():
+                self.add_css_class("aex-native-dark")
             else:
-                self._style_mgr.set_color_scheme(Adw.ColorScheme.DEFAULT)
-                self.remove_css_class("aex-dark-slate")
-            if not self._closed:
-                self.chart_area.queue_draw()
-                self.curve_area.queue_draw()
+                self.remove_css_class("aex-native-dark")
 
         def _build_ui(self) -> None:
             toolbar_view = Adw.ToolbarView()
+            toolbar_view.set_top_bar_style(Adw.ToolbarStyle.FLAT)
 
-            # Header Bar (AEXPack translucent slate header)
+            # Flat Native Ubuntu / Libadwaita HeaderBar
             header = Adw.HeaderBar()
-            self.header_title = Adw.WindowTitle(title=APP_TITLE, subtitle="Thermal & Fan Deck")
+            self.header_title = Adw.WindowTitle(title=APP_TITLE, subtitle="Thermal & Fan Control")
             header.set_title_widget(self.header_title)
 
-            self.status_pill = Gtk.Label(label="Offline")
-            self.status_pill.add_css_class("aex-badge")
-            self.status_pill.add_css_class("aex-badge-danger")
-            header.pack_start(self.status_pill)
+            status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            status_box.set_valign(Gtk.Align.CENTER)
+            status_box.set_margin_start(6)
+
+            self.status_dot = Gtk.Box()
+            self.status_dot.set_valign(Gtk.Align.CENTER)
+            self.status_dot.set_halign(Gtk.Align.CENTER)
+            self.status_dot.add_css_class("aex-status-dot")
+            self.status_dot.add_css_class("aex-status-dot-danger")
+            status_box.append(self.status_dot)
+
+            self.status_label = Gtk.Label(label="Offline")
+            self.status_label.set_valign(Gtk.Align.CENTER)
+            self.status_label.add_css_class("aex-header-status")
+            status_box.append(self.status_label)
+            header.pack_start(status_box)
 
             menu_model = Gio.Menu()
             sec1 = Gio.Menu()
             sec1.append("Reload Config", "app.reload-config")
-            sec1.append("Dark-Slate Glass Theme", "app.dark-slate")
             menu_model.append_section(None, sec1)
             sec2 = Gio.Menu()
+            sec2.append("Keyboard Shortcuts", "app.shortcuts")
             sec2.append("About AEXFan", "app.about")
             menu_model.append_section(None, sec2)
 
@@ -655,7 +724,7 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
 
             toolbar_view.add_top_bar(header)
 
-            # Failsafe Banner
+            # Native Failsafe Banner
             self.failsafe_banner = Adw.Banner(title="Thermal Failsafe Active — Max Fan Forced")
             self.failsafe_banner.set_revealed(False)
             toolbar_view.add_top_bar(self.failsafe_banner)
@@ -663,7 +732,7 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             # Main Stack: Offline StatusPage vs Live Dashboard
             self.stack = Gtk.Stack()
             self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
-            self.stack.set_transition_duration(180)
+            self.stack.set_transition_duration(160)
 
             offline_page = Adw.StatusPage(
                 icon_name="network-offline-symbolic",
@@ -678,23 +747,23 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             offline_page.set_child(spinner)
             self.stack.add_named(offline_page, "offline")
 
-            # Scrollable AEXPack-style Overview Deck
+            # Scrollable Minimal Native Overview
             scrolled = Gtk.ScrolledWindow()
             scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             scrolled.set_vexpand(True)
 
-            clamp = Adw.Clamp(maximum_size=580)
-            root_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
-            root_box.set_margin_top(16)
-            root_box.set_margin_bottom(20)
+            clamp = Adw.Clamp(maximum_size=640)
+            root_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
+            root_box.set_margin_top(12)
+            root_box.set_margin_bottom(24)
             root_box.set_margin_start(18)
             root_box.set_margin_end(18)
 
             root_box.append(self._build_kpi_row())
-            root_box.append(self._build_controls_card())
-            root_box.append(self._build_chart_card())
-            root_box.append(self._build_sensors_card())
-            root_box.append(self._build_curve_card())
+            root_box.append(self._build_controls_section())
+            root_box.append(self._build_chart_section())
+            root_box.append(self._build_sensors_group())
+            root_box.append(self._build_curve_section())
 
             clamp.set_child(root_box)
             scrolled.set_child(clamp)
@@ -706,76 +775,117 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             toolbar_view.set_content(self.toast_overlay)
             self.set_content(toolbar_view)
 
-        def _make_kpi_card(self, title: str) -> Tuple[Gtk.Label, Gtk.Label, Gtk.Label, Gtk.Box]:
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        def _make_metric_card(
+            self,
+            title: str,
+            icon_name: str,
+            icon_class: str,
+        ) -> Tuple[Gtk.Image, Gtk.Label, Gtk.Label, Gtk.Label, Gtk.Label, Gtk.Box]:
+            """Build an AEXPack-style minimal native KPI card."""
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
             card.add_css_class("card")
             card.add_css_class("aex-metric-card")
+
+            top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            icon = Gtk.Image.new_from_icon_name(icon_name)
+            icon.set_pixel_size(16)
+            icon.set_valign(Gtk.Align.CENTER)
+            icon.add_css_class("aex-metric-icon")
+            icon.add_css_class(icon_class)
+            top_row.append(icon)
+
+            spacer = Gtk.Box()
+            spacer.set_hexpand(True)
+            top_row.append(spacer)
+
+            meta_lbl = Gtk.Label(label="--")
+            meta_lbl.set_valign(Gtk.Align.CENTER)
+            meta_lbl.add_css_class("aex-metric-meta")
+            top_row.append(meta_lbl)
+            card.append(top_row)
+
             val_lbl = Gtk.Label(label="--", xalign=0.0)
+            val_lbl.set_margin_top(6)
+            val_lbl.set_ellipsize(Pango.EllipsizeMode.END)
             val_lbl.add_css_class("aex-metric-value")
-            title_lbl = Gtk.Label(label=title, xalign=0.0)
-            title_lbl.add_css_class("aex-metric-label")
-            sub_lbl = Gtk.Label(label="--", xalign=0.0)
-            sub_lbl.add_css_class("aex-metric-sub")
-            sub_lbl.set_ellipsize(Pango.EllipsizeMode.END)
             card.append(val_lbl)
+
+            title_lbl = Gtk.Label(label=title, xalign=0.0)
+            title_lbl.set_ellipsize(Pango.EllipsizeMode.END)
+            title_lbl.add_css_class("aex-metric-label")
             card.append(title_lbl)
+
+            sub_lbl = Gtk.Label(label="--", xalign=0.0)
+            sub_lbl.set_margin_top(2)
+            sub_lbl.set_ellipsize(Pango.EllipsizeMode.END)
+            sub_lbl.add_css_class("aex-metric-sub")
             card.append(sub_lbl)
-            return val_lbl, title_lbl, sub_lbl, card
+
+            return icon, val_lbl, title_lbl, meta_lbl, sub_lbl, card
 
         def _build_kpi_row(self) -> Gtk.Widget:
-            wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-
-            cards = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            cards = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
             cards.set_homogeneous(True)
 
-            self.kpi_temp_val, self.kpi_temp_lbl, self.kpi_temp_sub, c1 = self._make_kpi_card("Peak Thermal")
-            self.kpi_fan_val, self.kpi_fan_lbl, self.kpi_fan_sub, c2 = self._make_kpi_card("Fan Speed")
-            self.kpi_pwr_val, self.kpi_pwr_lbl, self.kpi_pwr_sub, c3 = self._make_kpi_card("CPU Power")
+            (
+                self.kpi_temp_icon,
+                self.kpi_temp_val,
+                self.kpi_temp_lbl,
+                self.kpi_temp_meta,
+                self.kpi_temp_sub,
+                c1,
+            ) = self._make_metric_card("Peak Thermal", "sensors-temperature-symbolic", "aex-metric-icon-green")
+            (
+                self.kpi_fan_icon,
+                self.kpi_fan_val,
+                self.kpi_fan_lbl,
+                self.kpi_fan_meta,
+                self.kpi_fan_sub,
+                c2,
+            ) = self._make_metric_card("Fan Speed", "weather-windy-symbolic", "aex-metric-icon-cyan")
+            (
+                self.kpi_pwr_icon,
+                self.kpi_pwr_val,
+                self.kpi_pwr_lbl,
+                self.kpi_pwr_meta,
+                self.kpi_pwr_sub,
+                c3,
+            ) = self._make_metric_card("CPU Power", "power-profile-balanced-symbolic", "aex-metric-icon-blue")
 
             for c in (c1, c2, c3):
                 cards.append(c)
-            wrap.append(cards)
+            return cards
 
-            self.fan_progress = Gtk.ProgressBar()
-            self.fan_progress.add_css_class("aex-fan-bar")
-            self.fan_progress.set_fraction(0.0)
-            wrap.append(self.fan_progress)
+        def _build_controls_section(self) -> Gtk.Widget:
+            section = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            section.append(_make_section_header("Controls"))
 
-            return wrap
-
-        def _build_controls_card(self) -> Gtk.Widget:
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             card.add_css_class("card")
-            card.add_css_class("aex-section-card")
+            card.add_css_class("aex-content-card")
 
-            # Power Profile segmented control
+            # Power Profile (native Adw.ToggleGroup)
+            prof_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             prof_lbl = Gtk.Label(label="Power Profile", xalign=0.0)
-            prof_lbl.add_css_class("heading")
-            card.append(prof_lbl)
+            prof_lbl.add_css_class("caption")
+            prof_lbl.add_css_class("dim-label")
+            prof_box.append(prof_lbl)
 
-            prof_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-            prof_box.add_css_class("linked")
-            prof_box.set_homogeneous(True)
-            self._prof_buttons: Dict[str, Gtk.ToggleButton] = {}
-            prof_group: Optional[Gtk.ToggleButton] = None
-            for key in (PROFILE_SILENT, PROFILE_BALANCED, PROFILE_PERFORMANCE):
-                btn = Gtk.ToggleButton(label=PROFILE_LABELS[key])
-                btn.add_css_class("aex-seg-btn")
-                if prof_group is not None:
-                    btn.set_group(prof_group)
-                else:
-                    prof_group = btn
-                btn.connect("toggled", self._on_profile_toggled, key)
-                self._prof_buttons[key] = btn
-                prof_box.append(btn)
+            self._prof_ctrl = _SegmentedControl(
+                [(k, PROFILE_LABELS[k]) for k in (PROFILE_SILENT, PROFILE_BALANCED, PROFILE_PERFORMANCE)],
+                on_changed=self._on_profile_selected,
+            )
+            prof_box.append(self._prof_ctrl.widget)
             card.append(prof_box)
 
-            # Fan Mode segmented control + Cool 3m pill
+            # Fan Mode + Cool 3m native button
+            fan_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             fan_hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            fan_hdr.set_margin_top(2)
             fan_lbl = Gtk.Label(label="Fan Mode", xalign=0.0)
-            fan_lbl.add_css_class("heading")
+            fan_lbl.add_css_class("caption")
+            fan_lbl.add_css_class("dim-label")
             fan_lbl.set_hexpand(True)
+            fan_lbl.set_valign(Gtk.Align.CENTER)
             fan_hdr.append(fan_lbl)
 
             self.cooldown_btn = Gtk.Button(label="Cool 3m")
@@ -783,118 +893,116 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             self.cooldown_btn.set_tooltip_text("Run Max Fan for 3 minutes, then auto-return to Curve")
             self.cooldown_btn.connect("clicked", self._on_cooldown_clicked)
             fan_hdr.append(self.cooldown_btn)
-            card.append(fan_hdr)
+            fan_box.append(fan_hdr)
 
-            fan_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-            fan_box.add_css_class("linked")
-            fan_box.set_homogeneous(True)
-            self._fan_buttons: Dict[str, Gtk.ToggleButton] = {}
-            fan_group: Optional[Gtk.ToggleButton] = None
-            for key in (FAN_CONTROL_CURVE, FAN_CONTROL_BIOS, FAN_CONTROL_MAX):
-                btn = Gtk.ToggleButton(label=FAN_MODE_LABELS[key])
-                btn.add_css_class("aex-seg-btn")
-                if fan_group is not None:
-                    btn.set_group(fan_group)
-                else:
-                    fan_group = btn
-                btn.connect("toggled", self._on_fan_toggled, key)
-                self._fan_buttons[key] = btn
-                fan_box.append(btn)
+            self._fan_ctrl = _SegmentedControl(
+                [(k, FAN_MODE_LABELS[k]) for k in (FAN_CONTROL_CURVE, FAN_CONTROL_BIOS, FAN_CONTROL_MAX)],
+                on_changed=self._on_fan_selected,
+            )
+            fan_box.append(self._fan_ctrl.widget)
             card.append(fan_box)
 
-            return card
+            # Native Ubuntu ProgressBar (shown only when fan % target or Max/Failsafe is active)
+            self.fan_progress = Gtk.ProgressBar()
+            self.fan_progress.set_fraction(0.0)
+            self.fan_progress.set_visible(False)
+            card.append(self.fan_progress)
 
-        def _build_chart_card(self) -> Gtk.Widget:
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            card.add_css_class("card")
-            card.add_css_class("aex-section-card")
+            section.append(card)
+            return section
 
-            hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        def _build_chart_section(self) -> Gtk.Widget:
+            section = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+
+            hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
             title = Gtk.Label(label="Live Telemetry", xalign=0.0)
             title.add_css_class("heading")
             title.set_hexpand(True)
             hdr.append(title)
 
-            l_cpu = Gtk.Label(label="CPU")
-            l_cpu.add_css_class("aex-badge")
-            l_cpu.add_css_class("aex-badge-blue")
-            hdr.append(l_cpu)
+            # Minimal AEXPack-style dot legend (no loud pills)
+            legend = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            legend.set_valign(Gtk.Align.CENTER)
 
-            self.legend_gpu_label = Gtk.Label(label="dGPU")
-            self.legend_gpu_label.add_css_class("aex-badge")
-            self.legend_gpu_label.add_css_class("aex-badge-emerald")
-            hdr.append(self.legend_gpu_label)
+            for color_hex, label_text, attr_name in (
+                ("#3584E4", "CPU", None),
+                ("#26A269", "dGPU", "legend_gpu_label"),
+                ("#9141AC", "Fan %", None),
+            ):
+                item = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+                item.append(_ColorDot(color_hex, size=8))
+                lbl = Gtk.Label(label=label_text)
+                lbl.add_css_class("caption")
+                lbl.add_css_class("dim-label")
+                item.append(lbl)
+                if attr_name:
+                    setattr(self, attr_name, lbl)
+                legend.append(item)
 
-            l_fan = Gtk.Label(label="Fan %")
-            l_fan.add_css_class("aex-badge")
-            l_fan.add_css_class("aex-badge-violet")
-            hdr.append(l_fan)
+            hdr.append(legend)
+            section.append(hdr)
 
-            card.append(hdr)
-
-            self.chart_area = _VectorCanvas(136, self._draw_telemetry_chart)
-            card.append(self.chart_area)
-
-            return card
-
-        def _build_sensors_card(self) -> Gtk.Widget:
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
             card.add_css_class("card")
-            card.add_css_class("aex-section-card")
+            card.add_css_class("aex-content-card")
+            self.chart_area = _VectorCanvas(132, self._draw_telemetry_chart)
+            card.append(self.chart_area)
+            section.append(card)
 
-            hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            title = Gtk.Label(label="Sensors & Hardware", xalign=0.0)
-            title.add_css_class("heading")
-            title.set_hexpand(True)
-            hdr.append(title)
+            return section
 
+        def _build_sensors_group(self) -> Gtk.Widget:
+            group = _make_preferences_group(title="Sensors & Hardware")
+
+            # Row 1: CPU
+            self.row_cpu = _make_action_row(title="CPU", subtitle="--")
             self.boost_badge = Gtk.Label(label="Boost --")
+            self.boost_badge.set_valign(Gtk.Align.CENTER)
             self.boost_badge.add_css_class("aex-badge")
             self.boost_badge.add_css_class("aex-badge-muted")
-            hdr.append(self.boost_badge)
-            card.append(hdr)
+            self.row_cpu.add_suffix(self.boost_badge)
 
-            grid = Gtk.Grid(column_spacing=8, row_spacing=8)
-            grid.set_column_homogeneous(True)
+            self.row_cpu_val = Gtk.Label(label="--")
+            self.row_cpu_val.set_valign(Gtk.Align.CENTER)
+            self.row_cpu_val.add_css_class("aex-mono")
+            self.row_cpu_val.add_css_class("aex-row-value")
+            self.row_cpu.add_suffix(self.row_cpu_val)
+            group.add(self.row_cpu)
 
-            self.tile_cpu_val, self.tile_cpu_sub, tile_cpu = self._make_sensor_tile("CPU")
-            self.tile_gpu_val, self.tile_gpu_sub, tile_gpu = self._make_sensor_tile("dGPU")
-            self.tile_aux_val, self.tile_aux_sub, tile_aux = self._make_sensor_tile("iGPU / Chassis")
-            self.tile_fan_val, self.tile_fan_sub, tile_fan = self._make_sensor_tile("Fans")
+            # Row 2: Discrete GPU
+            self.row_gpu = _make_action_row(title="Discrete GPU", subtitle="--")
+            self.row_gpu_val = Gtk.Label(label="--")
+            self.row_gpu_val.set_valign(Gtk.Align.CENTER)
+            self.row_gpu_val.add_css_class("aex-mono")
+            self.row_gpu_val.add_css_class("aex-row-value")
+            self.row_gpu.add_suffix(self.row_gpu_val)
+            group.add(self.row_gpu)
 
-            grid.attach(tile_cpu, 0, 0, 1, 1)
-            grid.attach(tile_gpu, 1, 0, 1, 1)
-            grid.attach(tile_aux, 0, 1, 1, 1)
-            grid.attach(tile_fan, 1, 1, 1, 1)
-            card.append(grid)
+            # Row 3: iGPU & Chassis
+            self.row_aux = _make_action_row(title="iGPU & Chassis", subtitle="Secondary thermal sensors")
+            self.row_aux_val = Gtk.Label(label="--")
+            self.row_aux_val.set_valign(Gtk.Align.CENTER)
+            self.row_aux_val.add_css_class("aex-mono")
+            self.row_aux_val.add_css_class("aex-row-value")
+            self.row_aux.add_suffix(self.row_aux_val)
+            group.add(self.row_aux)
 
-            self.hw_footer_label = Gtk.Label(label="Governor: -- · Load 1m: --", xalign=0.0)
-            self.hw_footer_label.add_css_class("aex-metric-sub")
-            self.hw_footer_label.set_ellipsize(Pango.EllipsizeMode.END)
-            card.append(self.hw_footer_label)
+            # Row 4: Cooling Fans
+            self.row_fan = _make_action_row(title="Cooling Fans", subtitle="--")
+            self.row_fan_val = Gtk.Label(label="-- RPM")
+            self.row_fan_val.set_valign(Gtk.Align.CENTER)
+            self.row_fan_val.add_css_class("aex-mono")
+            self.row_fan_val.add_css_class("aex-row-value")
+            self.row_fan.add_suffix(self.row_fan_val)
+            group.add(self.row_fan)
 
-            return card
+            return group
 
-        def _make_sensor_tile(self, title: str) -> Tuple[Gtk.Label, Gtk.Label, Gtk.Box]:
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            box.add_css_class("aex-sensor-tile")
-            lbl = Gtk.Label(label=title, xalign=0.0)
-            lbl.add_css_class("aex-metric-label")
-            val = Gtk.Label(label="--", xalign=0.0)
-            val.add_css_class("aex-tile-value")
-            sub = Gtk.Label(label="--", xalign=0.0)
-            sub.add_css_class("aex-metric-sub")
-            sub.set_ellipsize(Pango.EllipsizeMode.END)
-            box.append(lbl)
-            box.append(val)
-            box.append(sub)
-            return val, sub, box
+        def _build_curve_section(self) -> Gtk.Widget:
+            wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
 
-        def _build_curve_card(self) -> Gtk.Widget:
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            card.add_css_class("card")
-            card.add_css_class("aex-section-card")
-
+            # Mode A: EC Curve visual canvas
+            self.curve_visual_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             title = Gtk.Label(label="Active Fan Curve", xalign=0.0)
             title.add_css_class("heading")
@@ -902,20 +1010,36 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             hdr.append(title)
 
             self.curve_meta_label = Gtk.Label(label="Balanced")
+            self.curve_meta_label.set_valign(Gtk.Align.CENTER)
             self.curve_meta_label.add_css_class("aex-badge")
             self.curve_meta_label.add_css_class("aex-badge-cyan")
             hdr.append(self.curve_meta_label)
-            card.append(hdr)
+            self.curve_visual_box.append(hdr)
 
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            card.add_css_class("card")
+            card.add_css_class("aex-content-card")
             self.curve_area = _VectorCanvas(118, self._draw_curve_preview)
             card.append(self.curve_area)
+            self.curve_visual_box.append(card)
+            wrap.append(self.curve_visual_box)
 
-            self.curve_fallback_label = Gtk.Label(label="", xalign=0.0, wrap=True)
-            self.curve_fallback_label.add_css_class("aex-metric-sub")
-            self.curve_fallback_label.set_visible(False)
-            card.append(self.curve_fallback_label)
+            # Mode B: Native PreferencesGroup for hp-wmi Hysteresis Fallback
+            self.fallback_group = _make_preferences_group(title="Thermal Policy")
+            self.fallback_row = _make_action_row(
+                title="hp-wmi Hysteresis Fallback",
+                subtitle="EC curve unavailable; automatic BIOS ↔ Max fan protection active.",
+            )
+            self.fallback_badge = Gtk.Label(label="HP-WMI")
+            self.fallback_badge.set_valign(Gtk.Align.CENTER)
+            self.fallback_badge.add_css_class("aex-badge")
+            self.fallback_badge.add_css_class("aex-badge-blue")
+            self.fallback_row.add_suffix(self.fallback_badge)
+            self.fallback_group.add(self.fallback_row)
+            self.fallback_group.set_visible(False)
+            wrap.append(self.fallback_group)
 
-            return card
+            return wrap
 
         # --- Native GTK4 GSK Vector Chart Renderers ---
 
@@ -932,8 +1056,8 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             plot_h = max(10.0, height - pad_t - pad_b)
 
             min_t, max_t = 30.0, 100.0
-            grid_col = _rgba(0.58, 0.64, 0.72, 0.14) if dark else _rgba(0.0, 0.0, 0.0, 0.09)
-            text_col = _rgba(0.58, 0.64, 0.72, 0.78) if dark else _rgba(0.0, 0.0, 0.0, 0.55)
+            grid_col = _rgba(1.0, 1.0, 1.0, 0.09) if dark else _rgba(0.0, 0.0, 0.0, 0.08)
+            text_col = _rgba(1.0, 1.0, 1.0, 0.52) if dark else _rgba(0.0, 0.0, 0.0, 0.50)
 
             for deg in (40, 60, 80, 100):
                 y = pad_t + plot_h * (1.0 - (deg - min_t) / (max_t - min_t))
@@ -942,7 +1066,14 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
 
             samples = self._history.samples()
             if not samples:
-                _gsk_text(widget, snapshot, pad_l + 8.0, pad_t + plot_h / 2.0 - 6.0, "Collecting samples...", text_col)
+                _gsk_text(
+                    widget,
+                    snapshot,
+                    pad_l + 8.0,
+                    pad_t + plot_h / 2.0 - 6.0,
+                    "Collecting samples…",
+                    text_col,
+                )
                 return
 
             n = len(samples)
@@ -960,21 +1091,23 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                 clamped = max(0.0, min(100.0, val))
                 return pad_t + plot_h * (1.0 - clamped / 100.0)
 
-            # 1. Translucent Fan % area overlay (AEXDeck violet #8B5CF6)
+            # 1. Subtle Fan % area overlay (GNOME purple)
             fan_pts = [(_x_for(i), _y_pct(s.fan_pct)) for i, s in enumerate(samples) if s.fan_pct is not None]
             if len(fan_pts) >= 2:
                 base_y = pad_t + plot_h
                 area_poly = [(fan_pts[0][0], base_y), *fan_pts, (fan_pts[-1][0], base_y)]
-                _gsk_fill_polygon(snapshot, area_poly, _rgba(0.55, 0.36, 0.96, 0.16 if dark else 0.13))
-                _gsk_stroke_polyline(snapshot, fan_pts, _rgba(0.55, 0.36, 0.96, 0.62), width=1.2)
+                _gsk_fill_polygon(snapshot, area_poly, _rgba(0.57, 0.25, 0.67, 0.14 if dark else 0.10))
+                _gsk_stroke_polyline(snapshot, fan_pts, _rgba(0.68, 0.42, 0.80, 0.65), width=1.2)
 
-            # 2. GPU temperature line (AEXDeck emerald #10B981)
+            # 2. GPU temperature line (GNOME green #26A269 / #34D399)
             gpu_pts = [(_x_for(i), _y_temp(s.gpu_c)) for i, s in enumerate(samples) if s.gpu_c is not None]
-            self._stroke_series(snapshot, gpu_pts, _rgba(0.06, 0.73, 0.51, 0.95), line_width=2.0)
+            gpu_col = _rgba(0.20, 0.83, 0.60, 0.95) if dark else _rgba(0.15, 0.64, 0.41, 0.95)
+            self._stroke_series(snapshot, gpu_pts, gpu_col, line_width=2.0)
 
-            # 3. CPU temperature line (AEXDeck electric blue #4F8CFF)
+            # 3. CPU temperature line (GNOME blue #3584E4 / #60A5FA)
             cpu_pts = [(_x_for(i), _y_temp(s.cpu_c)) for i, s in enumerate(samples) if s.cpu_c is not None]
-            self._stroke_series(snapshot, cpu_pts, _rgba(0.31, 0.55, 1.0, 1.0), line_width=2.2)
+            cpu_col = _rgba(0.38, 0.65, 0.98, 1.0) if dark else _rgba(0.21, 0.52, 0.89, 1.0)
+            self._stroke_series(snapshot, cpu_pts, cpu_col, line_width=2.2)
 
             _gsk_text(widget, snapshot, pad_l, height - 13.0, "-2m", text_col)
             _gsk_text(widget, snapshot, pad_l + plot_w - 22.0, height - 13.0, "now", text_col)
@@ -1006,8 +1139,8 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             plot_h = max(10.0, height - pad_t - pad_b)
 
             min_t, max_t = 35.0, 100.0
-            grid_col = _rgba(0.58, 0.64, 0.72, 0.14) if dark else _rgba(0.0, 0.0, 0.0, 0.09)
-            text_col = _rgba(0.58, 0.64, 0.72, 0.78) if dark else _rgba(0.0, 0.0, 0.0, 0.55)
+            grid_col = _rgba(1.0, 1.0, 1.0, 0.09) if dark else _rgba(0.0, 0.0, 0.0, 0.08)
+            text_col = _rgba(1.0, 1.0, 1.0, 0.52) if dark else _rgba(0.0, 0.0, 0.0, 0.50)
 
             def _tx(temp: float) -> float:
                 c = max(min_t, min(max_t, temp))
@@ -1032,7 +1165,7 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             _gsk_stroke_polyline(
                 snapshot,
                 [(ex, pad_t), (ex, pad_t + plot_h)],
-                _rgba(0.94, 0.27, 0.27, 0.58),
+                _rgba(0.88, 0.11, 0.14, 0.55),
                 width=1.2,
                 dash=[3.0, 3.0],
             )
@@ -1048,13 +1181,13 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
 
             base_y = _py(0.0)
             area_poly = [(poly[0][0], base_y), *poly, (poly[-1][0], base_y)]
-            _gsk_fill_polygon(snapshot, area_poly, _rgba(0.31, 0.55, 1.0, 0.17 if dark else 0.13))
-            _gsk_stroke_polyline(snapshot, poly, _rgba(0.31, 0.55, 1.0, 0.96), width=2.0)
+            line_rgb = (0.38, 0.65, 0.98) if dark else (0.21, 0.52, 0.89)
+            _gsk_fill_polygon(snapshot, area_poly, _rgba(*line_rgb, 0.15 if dark else 0.11))
+            _gsk_stroke_polyline(snapshot, poly, _rgba(*line_rgb, 0.95), width=2.0)
 
             for t_val, p_val in pts:
-                _gsk_circle(snapshot, _tx(t_val), _py(p_val), 2.8, _rgba(0.22, 0.74, 0.97, 1.0))
+                _gsk_circle(snapshot, _tx(t_val), _py(p_val), 2.8, _rgba(*line_rgb, 1.0))
 
-            # Subtle hysteresis deadband overlay [latched - hyst .. latched]
             latched_t = _as_float(data.get("latched_temp_c"))
             hyst_c = _as_float(self._config_data.get("curve_hysteresis_c")) or 5.0
             if latched_t is not None and hyst_c > 0.1:
@@ -1067,9 +1200,8 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                         (x_hi, pad_t + plot_h),
                         (x_lo, pad_t + plot_h),
                     ]
-                    _gsk_fill_polygon(snapshot, band_poly, _rgba(0.96, 0.62, 0.04, 0.14 if dark else 0.11))
+                    _gsk_fill_polygon(snapshot, band_poly, _rgba(0.90, 0.65, 0.04, 0.14 if dark else 0.11))
 
-            # Live operating point dot
             max_temp = _as_float(data.get("max_temp_c"))
             if max_temp is not None:
                 target_pct = _as_float(data.get("target_pct"))
@@ -1081,20 +1213,21 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                 ox, oy = _tx(max_temp), _py(target_pct)
                 sev = temp_severity(max_temp, bool(data.get("failsafe_active")))
                 if sev == "critical":
-                    rgb = (0.94, 0.27, 0.27)
+                    rgb = (0.88, 0.11, 0.14)
                 elif sev == "warning":
-                    rgb = (0.96, 0.62, 0.04)
+                    rgb = (0.90, 0.65, 0.04)
                 else:
-                    rgb = (0.06, 0.73, 0.51)
+                    rgb = (0.15, 0.64, 0.41)
 
-                _gsk_circle(snapshot, ox, oy, 7.5, _rgba(*rgb, 0.28))
-                _gsk_circle(snapshot, ox, oy, 4.2, _rgba(*rgb, 1.0))
+                _gsk_circle(snapshot, ox, oy, 7.0, _rgba(*rgb, 0.26))
+                _gsk_circle(snapshot, ox, oy, 4.0, _rgba(*rgb, 1.0))
 
         # --- Actions & IPC ---
 
         def _on_theme_changed(self, *_args: Any) -> None:
             if self._closed:
                 return
+            self._sync_native_dark_class()
             self.chart_area.queue_draw()
             self.curve_area.queue_draw()
 
@@ -1184,7 +1317,7 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             self._enqueue_cmd({"cmd": "reload"}, toast_ok="Config reloaded", refresh_cfg=True)
 
         def trigger_profile(self, prof_key: str) -> None:
-            if prof_key in self._prof_buttons:
+            if prof_key in PROFILE_LABELS:
                 self._enqueue_cmd({"cmd": "set_profile", "profile": prof_key})
 
         def _on_cooldown_clicked(self, _btn: Gtk.Button) -> None:
@@ -1197,27 +1330,117 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                     toast_ok="Cool-down started (3 min)",
                 )
 
-        def _on_profile_toggled(self, btn: Gtk.ToggleButton, prof_key: str) -> None:
-            if self._updating_ui or not btn.get_active():
+        def _on_profile_selected(self, prof_key: str) -> None:
+            if self._updating_ui:
                 return
             self._enqueue_cmd({"cmd": "set_profile", "profile": prof_key})
 
-        def _on_fan_toggled(self, btn: Gtk.ToggleButton, fan_key: str) -> None:
-            if self._updating_ui or not btn.get_active():
+        def _on_fan_selected(self, fan_key: str) -> None:
+            if self._updating_ui:
                 return
             self._enqueue_cmd({"cmd": "set_fan_mode", "mode": fan_key})
+
+        def open_shortcuts_dialog(self) -> None:
+            """Native Libadwaita Keyboard Shortcuts dialog (matching AEXPack)."""
+            if hasattr(Adw, "Dialog"):
+                dlg = Adw.Dialog(title="Keyboard Shortcuts")
+                dlg.set_content_width(400)
+                dlg.set_content_height(340)
+                tv = Adw.ToolbarView()
+                tv.set_top_bar_style(Adw.ToolbarStyle.FLAT)
+                tv.add_top_bar(Adw.HeaderBar())
+            else:
+                dlg = Adw.Window(transient_for=self, modal=True, title="Keyboard Shortcuts")
+                dlg.set_default_size(400, 340)
+                tv = Adw.ToolbarView()
+                tv.set_top_bar_style(Adw.ToolbarStyle.FLAT)
+                tv.add_top_bar(Adw.HeaderBar())
+
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+
+            clamp = Adw.Clamp(maximum_size=380)
+            clamp.set_margin_top(12)
+            clamp.set_margin_bottom(20)
+            clamp.set_margin_start(16)
+            clamp.set_margin_end(16)
+
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+
+            prof_group = _make_preferences_group(title="Power Profiles")
+            for title, accel in (
+                ("Silent Profile", "Ctrl+1"),
+                ("Balanced Profile", "Ctrl+2"),
+                ("Performance Profile", "Ctrl+3"),
+            ):
+                row = _make_action_row(title=title)
+                lbl = Gtk.Label(label=accel)
+                lbl.add_css_class("aex-badge")
+                lbl.add_css_class("aex-badge-muted")
+                lbl.add_css_class("aex-mono")
+                lbl.set_valign(Gtk.Align.CENTER)
+                row.add_suffix(lbl)
+                prof_group.add(row)
+            box.append(prof_group)
+
+            gen_group = _make_preferences_group(title="General")
+            for title, accel in (
+                ("Reload Config", "Ctrl+R"),
+                ("Keyboard Shortcuts", "Ctrl+?"),
+                ("Close Window", "Ctrl+Q / Esc"),
+            ):
+                row = _make_action_row(title=title)
+                lbl = Gtk.Label(label=accel)
+                lbl.add_css_class("aex-badge")
+                lbl.add_css_class("aex-badge-muted")
+                lbl.add_css_class("aex-mono")
+                lbl.set_valign(Gtk.Align.CENTER)
+                row.add_suffix(lbl)
+                gen_group.add(row)
+            box.append(gen_group)
+
+            clamp.set_child(box)
+            scroll.set_child(clamp)
+            tv.set_content(scroll)
+            if hasattr(Adw, "Dialog"):
+                dlg.set_child(tv)
+                dlg.present(self)
+            else:
+                dlg.set_content(tv)
+                dlg.present()
 
         def _set_severity_class(self, widget: Gtk.Widget, severity: str) -> None:
             for cls in ("temp-normal", "temp-warning", "temp-critical", "temp-unknown"):
                 widget.remove_css_class(cls)
-            widget.add_css_class(f"temp-{severity}")
+            if severity in ("warning", "critical", "unknown"):
+                widget.add_css_class(f"temp-{severity}")
+
+        def _set_icon_tone(self, widget: Gtk.Widget, tone: str) -> None:
+            for cls in (
+                "aex-metric-icon-amber",
+                "aex-metric-icon-cyan",
+                "aex-metric-icon-blue",
+                "aex-metric-icon-green",
+                "aex-metric-icon-red",
+            ):
+                widget.remove_css_class(cls)
+            widget.add_css_class(f"aex-metric-icon-{tone}")
+
+        def _set_dot_tone(self, tone: str) -> None:
+            for cls in (
+                "aex-status-dot-idle",
+                "aex-status-dot-ok",
+                "aex-status-dot-warn",
+                "aex-status-dot-danger",
+            ):
+                self.status_dot.remove_css_class(cls)
+            self.status_dot.add_css_class(f"aex-status-dot-{tone}")
 
         def _set_badge_tone(self, widget: Gtk.Widget, tone: str) -> None:
             for cls in (
                 "aex-badge-cyan",
                 "aex-badge-blue",
-                "aex-badge-emerald",
-                "aex-badge-violet",
+                "aex-badge-green",
                 "aex-badge-warn",
                 "aex-badge-danger",
                 "aex-badge-muted",
@@ -1247,28 +1470,32 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                 fmode_name = FAN_MODE_LABELS.get(fan_mode, fan_mode.title() or "--")
                 self.header_title.set_subtitle(f"{prof_name} · {fmode_name}")
 
-                # Header status pill
-                self.status_pill.set_label(format_status_pill(data))
+                # Header minimal status dot + text
+                self.status_label.set_label(format_status_pill(data))
                 if failsafe:
-                    self._set_badge_tone(self.status_pill, "danger")
+                    self._set_dot_tone("danger")
                 elif data.get("ac_online") is False:
-                    self._set_badge_tone(self.status_pill, "warn")
-                elif data.get("supports_curve"):
-                    self._set_badge_tone(self.status_pill, "cyan")
+                    self._set_dot_tone("warn")
                 else:
-                    self._set_badge_tone(self.status_pill, "blue")
+                    self._set_dot_tone("ok")
 
                 # KPI 1: Peak Thermal
                 max_temp = _as_float(data.get("max_temp_c"))
                 sev = temp_severity(max_temp, failsafe)
                 self.kpi_temp_val.set_label(f"{int(round(max_temp))}°C" if max_temp is not None else "--°C")
                 self._set_severity_class(self.kpi_temp_val, sev)
+                self._set_icon_tone(
+                    self.kpi_temp_icon,
+                    "red" if sev == "critical" else ("amber" if sev == "warning" else "green"),
+                )
+                hs_code = str(data.get("hotspot_sensor") or "").lower()
+                self.kpi_temp_meta.set_label(HOTSPOT_LABELS.get(hs_code, "--"))
                 self.kpi_temp_lbl.set_label(format_hotspot_subtitle(data))
                 ac_str = "AC" if data.get("ac_online") is True else ("Battery" if data.get("ac_online") is False else "--")
                 backend_str = _sanitize_text(data.get("backend"), max_len=12, fallback="?").upper()
                 self.kpi_temp_sub.set_label(f"{ac_str} · {backend_str}")
 
-                # KPI 2: Fan Speed + Gradient Progress Bar
+                # KPI 2: Fan Speed + Optional Native Progress Bar
                 target_pct = _as_float(data.get("target_pct"))
                 fan2_pct = _as_float(data.get("fan2_target_pct"))
                 rem_sec = _as_nonneg_int(data.get("max_remaining_sec"))
@@ -1277,33 +1504,41 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                 if failsafe:
                     self.kpi_fan_val.set_label("100%")
                     self._set_severity_class(self.kpi_fan_val, "critical")
-                    self.kpi_fan_lbl.set_label("Failsafe Max")
+                    self._set_icon_tone(self.kpi_fan_icon, "red")
+                    self.kpi_fan_meta.set_label("Failsafe")
+                    self.kpi_fan_lbl.set_label("Max Forced")
                     self.fan_progress.set_fraction(1.0)
-                    self.fan_progress.add_css_class("aex-fan-bar-hot")
+                    self.fan_progress.set_visible(True)
                 elif fan_mode == FAN_CONTROL_MAX:
                     self.kpi_fan_val.set_label("100%")
                     self._set_severity_class(self.kpi_fan_val, "warning")
+                    self._set_icon_tone(self.kpi_fan_icon, "amber")
                     if rem_sec is not None and rem_sec > 0:
-                        self.kpi_fan_lbl.set_label(f"Cool · {format_mmss(rem_sec)}")
+                        self.kpi_fan_meta.set_label(format_mmss(rem_sec))
+                        self.kpi_fan_lbl.set_label("Cool Down")
                     else:
+                        self.kpi_fan_meta.set_label("Manual")
                         self.kpi_fan_lbl.set_label("Max Fan")
                     self.fan_progress.set_fraction(1.0)
-                    self.fan_progress.remove_css_class("aex-fan-bar-hot")
+                    self.fan_progress.set_visible(True)
                 elif target_pct is not None:
                     if fan2_pct is not None and abs(target_pct - fan2_pct) >= 0.5:
                         self.kpi_fan_val.set_label(f"{int(round(target_pct))}/{int(round(fan2_pct))}%")
                     else:
                         self.kpi_fan_val.set_label(f"{int(round(target_pct))}%")
                     self._set_severity_class(self.kpi_fan_val, "normal")
+                    self._set_icon_tone(self.kpi_fan_icon, "cyan")
+                    self.kpi_fan_meta.set_label("Curve")
                     self.kpi_fan_lbl.set_label("Fan Target")
                     self.fan_progress.set_fraction(max(0.0, min(1.0, target_pct / 100.0)))
-                    self.fan_progress.remove_css_class("aex-fan-bar-hot")
+                    self.fan_progress.set_visible(True)
                 else:
                     self.kpi_fan_val.set_label("AUTO")
-                    self._set_severity_class(self.kpi_fan_val, "unknown")
-                    self.kpi_fan_lbl.set_label("BIOS Auto")
-                    self.fan_progress.set_fraction(0.0)
-                    self.fan_progress.remove_css_class("aex-fan-bar-hot")
+                    self._set_severity_class(self.kpi_fan_val, "normal")
+                    self._set_icon_tone(self.kpi_fan_icon, "cyan")
+                    self.kpi_fan_meta.set_label("BIOS")
+                    self.kpi_fan_lbl.set_label("Fan Speed")
+                    self.fan_progress.set_visible(False)
                 self.kpi_fan_sub.set_label(format_rpm_summary(rpms))
 
                 # KPI 3: Power Draw
@@ -1311,6 +1546,8 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                 gpu_w = _as_float(data.get("gpu_watts"))
                 gpu_rt = _sanitize_text(data.get("gpu_runtime_status"), max_len=16, fallback="")
                 self.kpi_pwr_val.set_label(f"{cpu_w:.1f}W" if cpu_w is not None else "--W")
+                self.kpi_pwr_meta.set_label(ac_str)
+                self._set_icon_tone(self.kpi_pwr_icon, "amber" if data.get("ac_online") is False else "blue")
                 if gpu_w is not None:
                     self.kpi_pwr_sub.set_label(f"dGPU {gpu_w:.1f}W")
                 elif gpu_rt == "suspended":
@@ -1318,7 +1555,7 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                 else:
                     self.kpi_pwr_sub.set_label("dGPU idle")
 
-                # Cool 3m pill state
+                # Cool 3m native button state
                 if fan_mode == FAN_CONTROL_MAX and rem_sec is not None and rem_sec > 0:
                     self.cooldown_btn.set_label(f"{format_mmss(rem_sec)} · Stop")
                     self.cooldown_btn.add_css_class("suggested-action")
@@ -1327,16 +1564,30 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                     self.cooldown_btn.remove_css_class("suggested-action")
 
                 # Sync segmented controls
-                if prof in self._prof_buttons and not self._prof_buttons[prof].get_active():
-                    self._prof_buttons[prof].set_active(True)
-                if fan_mode in self._fan_buttons and not self._fan_buttons[fan_mode].get_active():
-                    self._fan_buttons[fan_mode].set_active(True)
+                if prof in PROFILE_LABELS:
+                    self._prof_ctrl.set_active(prof)
+                if fan_mode in FAN_MODE_LABELS:
+                    self._fan_ctrl.set_active(fan_mode)
 
-                # Boost badge
+                # Native Sensors & Hardware ActionRows
+                temps = data.get("temps") or {}
+                cpu_t = _as_float(temps.get("cpu"))
+                dgpu_t = _as_float(temps.get("dgpu"))
+                igpu_t = _as_float(temps.get("igpu"))
+                chassis_t = _as_float(temps.get("chassis"))
+                gov = _sanitize_text(data.get("cpu_governor"), max_len=20)
+                load_1m = _as_float(data.get("load_1m"))
+                load_txt = f"{load_1m:.2f}" if load_1m is not None else "--"
+
+                cpu_w_txt = f"{cpu_w:.1f}W" if cpu_w is not None else "RAPL idle"
+                self.row_cpu.set_subtitle(f"{cpu_w_txt} · Governor: {gov}")
+                self.row_cpu_val.set_label(f"{cpu_t:.0f}°C" if cpu_t is not None else "--")
+                self._set_severity_class(self.row_cpu_val, temp_severity(cpu_t))
+
                 boost = data.get("cpu_boost")
                 if boost is True:
                     self.boost_badge.set_label("Boost ON")
-                    self._set_badge_tone(self.boost_badge, "emerald")
+                    self._set_badge_tone(self.boost_badge, "green")
                 elif boost is False:
                     self.boost_badge.set_label("Boost OFF")
                     self._set_badge_tone(self.boost_badge, "muted")
@@ -1344,73 +1595,47 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                     self.boost_badge.set_label("Boost --")
                     self._set_badge_tone(self.boost_badge, "muted")
 
-                # Sensor tiles
-                temps = data.get("temps") or {}
-                cpu_t = _as_float(temps.get("cpu"))
-                dgpu_t = _as_float(temps.get("dgpu"))
-                igpu_t = _as_float(temps.get("igpu"))
-                chassis_t = _as_float(temps.get("chassis"))
-
-                self.tile_cpu_val.set_label(f"{cpu_t:.0f}°C" if cpu_t is not None else "--")
-                self._set_severity_class(self.tile_cpu_val, temp_severity(cpu_t))
-                self.tile_cpu_sub.set_label(f"{cpu_w:.1f}W" if cpu_w is not None else "RAPL idle")
-
                 if dgpu_t is not None:
-                    self.tile_gpu_val.set_label(f"{dgpu_t:.0f}°C")
-                    self._set_severity_class(self.tile_gpu_val, temp_severity(dgpu_t))
-                    self.tile_gpu_sub.set_label(f"{gpu_w:.1f}W" if gpu_w is not None else (gpu_rt or "active"))
+                    gpu_sub = f"{gpu_w:.1f}W · {gpu_rt or 'active'}" if gpu_w is not None else (gpu_rt or "active")
+                    self.row_gpu.set_subtitle(gpu_sub)
+                    self.row_gpu_val.set_label(f"{dgpu_t:.0f}°C")
+                    self._set_severity_class(self.row_gpu_val, temp_severity(dgpu_t))
                     self.legend_gpu_label.set_label("dGPU")
                 else:
-                    self.tile_gpu_val.set_label("Sleep" if gpu_rt == "suspended" else "--")
-                    self._set_severity_class(self.tile_gpu_val, "unknown")
-                    self.tile_gpu_sub.set_label("D3 suspended" if gpu_rt == "suspended" else (gpu_rt or "inactive"))
+                    self.row_gpu.set_subtitle("D3 runtime suspended" if gpu_rt == "suspended" else (gpu_rt or "inactive"))
+                    self.row_gpu_val.set_label("Sleep" if gpu_rt == "suspended" else "--")
+                    self._set_severity_class(self.row_gpu_val, "unknown")
                     self.legend_gpu_label.set_label("iGPU")
 
-                aux_parts: List[str] = []
-                if igpu_t is not None:
-                    aux_parts.append(f"{igpu_t:.0f}°C")
-                if chassis_t is not None:
-                    aux_parts.append(f"{chassis_t:.0f}°C")
-                self.tile_aux_val.set_label(" / ".join(aux_parts) if aux_parts else "--")
-                self.tile_aux_sub.set_label("iGPU / Chassis")
-
-                f1 = _as_nonneg_int(rpms.get("fan1"))
-                f2 = _as_nonneg_int(rpms.get("fan2"))
-                if f1 is not None or f2 is not None:
-                    s1 = f"{f1:,}" if f1 is not None else "--"
-                    s2 = f"{f2:,}" if f2 is not None else "--"
-                    self.tile_fan_val.set_label(f"{s1} / {s2}")
+                if igpu_t is not None or chassis_t is not None:
+                    igpu_str = f"{igpu_t:.0f}°C" if igpu_t is not None else "--"
+                    chassis_str = f"{chassis_t:.0f}°C" if chassis_t is not None else "--"
+                    self.row_aux_val.set_label(f"{igpu_str} / {chassis_str}")
                 else:
-                    self.tile_fan_val.set_label("--")
+                    self.row_aux_val.set_label("--")
+
                 hwmon_txt = _sanitize_text(data.get("hwmon_mode"), max_len=18)
-                self.tile_fan_sub.set_label(f"RPM · {hwmon_txt}")
+                self.row_fan.set_subtitle(f"hwmon: {hwmon_txt} · Load 1m: {load_txt}")
+                self.row_fan_val.set_label(format_rpm_summary(rpms))
 
-                gov = _sanitize_text(data.get("cpu_governor"), max_len=20)
-                load_1m = _as_float(data.get("load_1m"))
-                load_txt = f"{load_1m:.2f}" if load_1m is not None else "--"
-                self.hw_footer_label.set_label(f"Governor: {gov} · Load 1m: {load_txt}")
-
-                # Active Fan Curve card
+                # Active Fan Curve vs Native Thermal Policy Row
                 supports_curve = bool(data.get("supports_curve"))
                 if supports_curve:
                     hyst = _as_float(self._config_data.get("curve_hysteresis_c")) or 5.0
                     self.curve_meta_label.set_label(f"{prof_name} · ±{hyst:.0f}°C")
                     self._set_badge_tone(self.curve_meta_label, "cyan")
-                    self.curve_area.set_visible(True)
-                    self.curve_fallback_label.set_visible(False)
+                    self.curve_visual_box.set_visible(True)
+                    self.fallback_group.set_visible(False)
                     self.curve_area.queue_draw()
                 else:
                     hi = _as_float(self._config_data.get("high_temp_c")) or 85.0
                     lo = _as_float(self._config_data.get("low_temp_c")) or 75.0
                     em = _as_float(self._config_data.get("emergency_temp_c")) or 92.0
-                    self.curve_meta_label.set_label("hp-wmi Fallback")
-                    self._set_badge_tone(self.curve_meta_label, "blue")
-                    self.curve_area.set_visible(False)
-                    self.curve_fallback_label.set_label(
-                        f"EC curve unavailable; running safe hp-wmi Auto ↔ Max hysteresis "
-                        f"(Max ≥ {hi:.0f}°C, Auto ≤ {lo:.0f}°C, Emergency ≥ {em:.0f}°C)."
+                    self.fallback_row.set_subtitle(
+                        f"Max Fan ≥ {hi:.0f}°C · Auto ≤ {lo:.0f}°C · Emergency ≥ {em:.0f}°C"
                     )
-                    self.curve_fallback_label.set_visible(True)
+                    self.curve_visual_box.set_visible(False)
+                    self.fallback_group.set_visible(True)
 
                 self.chart_area.queue_draw()
             finally:
@@ -1423,8 +1648,8 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             self._latest_data = None
             self.failsafe_banner.set_revealed(False)
             self.header_title.set_subtitle("Daemon Offline")
-            self.status_pill.set_label("Offline")
-            self._set_badge_tone(self.status_pill, "danger")
+            self.status_label.set_label("Offline")
+            self._set_dot_tone("danger")
             self.stack.set_visible_child_name("offline")
             return False
 
@@ -1463,7 +1688,6 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                 flags=Gio.ApplicationFlags.DEFAULT_FLAGS,
             )
             self._win: Optional[AexFanWindow] = None
-            self._dark_slate = True
 
         def do_startup(self) -> None:
             Adw.Application.do_startup(self)
@@ -1485,9 +1709,9 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             reload_act.connect("activate", self._on_reload_action)
             self.add_action(reload_act)
 
-            dark_act = Gio.SimpleAction.new_stateful("dark-slate", None, GLib.Variant.new_boolean(True))
-            dark_act.connect("change-state", self._on_dark_slate_changed)
-            self.add_action(dark_act)
+            shortcuts_act = Gio.SimpleAction.new("shortcuts", None)
+            shortcuts_act.connect("activate", self._on_shortcuts_action)
+            self.add_action(shortcuts_act)
 
             about_act = Gio.SimpleAction.new("about", None)
             about_act.connect("activate", self._on_about_action)
@@ -1508,11 +1732,12 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                 self.set_accels_for_action(f"app.profile-{prof_key}", [accel])
 
             self.set_accels_for_action("app.reload-config", ["<Control>r"])
+            self.set_accels_for_action("app.shortcuts", ["<Control>question"])
             self.set_accels_for_action("app.quit", ["<Control>q", "Escape"])
 
         def do_activate(self) -> None:
             if self._win is None:
-                self._win = AexFanWindow(self, dark_slate=self._dark_slate)
+                self._win = AexFanWindow(self)
                 self._win.connect("destroy", self._on_win_destroyed)
             self._win.present()
 
@@ -1523,12 +1748,9 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
             if self._win is not None:
                 self._win.trigger_reload()
 
-        def _on_dark_slate_changed(self, act: Gio.SimpleAction, value: GLib.Variant) -> None:
-            enabled = bool(value.get_boolean())
-            self._dark_slate = enabled
-            act.set_state(value)
+        def _on_shortcuts_action(self, *_args: Any) -> None:
             if self._win is not None:
-                self._win.apply_dark_slate(enabled)
+                self._win.open_shortcuts_dialog()
 
         def _on_quit_action(self, *_args: Any) -> None:
             if self._win is not None:
@@ -1548,8 +1770,9 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                     application_icon=APP_ID,
                     version=VERSION,
                     comments="Hardened Linux thermal, fan curve, and power profile dashboard for HP OMEN laptops. Part of the AEX Ecosystem.",
-                    developer_name="AEX Ecosystem (ardinal311)",
-                    website="https://github.com/ardinal03/aexfan",
+                    developer_name="ardinal03 (AEX Ecosystem)",
+                    website="https://ardinal03.github.io/aexfan/",
+                    issue_url="https://github.com/ardinal03/aexfan/issues",
                     license_type=Gtk.License.MIT_X11,
                 )
                 dlg.present(parent)
@@ -1560,8 +1783,9 @@ def run_ui(socket_path: Optional[Path] = None, argv: Optional[List[str]] = None)
                     application_icon=APP_ID,
                     version=VERSION,
                     comments="Hardened Linux thermal, fan curve, and power profile dashboard for HP OMEN laptops. Part of the AEX Ecosystem.",
-                    developer_name="AEX Ecosystem (ardinal311)",
-                    website="https://github.com/ardinal03/aexfan",
+                    developer_name="ardinal03 (AEX Ecosystem)",
+                    website="https://ardinal03.github.io/aexfan/",
+                    issue_url="https://github.com/ardinal03/aexfan/issues",
                     license_type=Gtk.License.MIT_X11,
                 )
                 dlg.present()

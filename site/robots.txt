@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ardinal03.github.io/aexfan/sitemap.xml

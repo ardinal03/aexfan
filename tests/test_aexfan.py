@@ -1,4 +1,4 @@
-"""Comprehensive unit and security-hardening test suite for AEXFan v1.0.0."""
+"""Comprehensive unit and security-hardening test suite for AEXFan."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from aexfan import (
     PROFILE_SILENT,
     VERSION,
 )
-from aexfan.cli import load_spike_rows, parse_duration_sec, run_spikes_cli, validate_config_cli
+from aexfan.cli import load_spike_rows, parse_duration_sec, run_doctor, run_spikes_cli, validate_config_cli
 from aexfan.config import MAX_CONFIG_BYTES, Config
 from aexfan.controller import (
     DirectionalHysteresis,
@@ -603,7 +603,7 @@ class TestIpcAndTray(unittest.TestCase):
                 srv.close()
 
     def test_systemd_unit_has_no_ppd_ordering_cycle(self) -> None:
-        self.assertEqual(VERSION, "1.0.0")
+        self.assertEqual(VERSION, "1.1.0")
         unit_text = (ROOT / "systemd" / "aexfan.service").read_text(encoding="utf-8")
         self.assertNotIn("power-profiles-daemon.service", unit_text)
         self.assertIn("ProtectProc=invisible", unit_text)
@@ -678,6 +678,13 @@ class TestIpcAndTray(unittest.TestCase):
         cmd = resolve_ui_command(socket_path=Path("/tmp/test.sock"))
         self.assertIn("--socket", cmd)
         self.assertIn("/tmp/test.sock", cmd)
+
+        # Doctor diagnostic command must always complete cleanly without crashing
+        with tempfile.TemporaryDirectory() as tmp_s:
+            cfg_copy = Path(tmp_s) / "config.json"
+            cfg_copy.write_text((ROOT / "config.json").read_text(encoding="utf-8"), encoding="utf-8")
+            os.chmod(cfg_copy, 0o600)
+            self.assertEqual(run_doctor(cfg_copy, socket_path=Path(tmp_s) / "missing.sock"), 0)
 
     def test_gnome_ui_helpers_and_public_config(self) -> None:
         self.assertEqual(temp_severity(None), "unknown")
@@ -816,6 +823,12 @@ class TestConfigAndSysfsSecurity(unittest.TestCase):
             p.write_text("{not-json", encoding="utf-8")
             os.chmod(p, 0o600)
             self.assertEqual(Config.load(p).high_temp_c, 85.0)
+
+            # Strict finite JSON check rejects NaN / Infinity without crashing
+            p.write_text('{"ec_max_rpm": Infinity, "high_temp_c": NaN}', encoding="utf-8")
+            cfg_inf, warns_inf = Config.load_with_errors(p, enforce_strict_perms=True)
+            self.assertEqual(cfg_inf.ec_max_rpm, 5500)
+            self.assertTrue(warns_inf)
 
             p.write_text(" " * (MAX_CONFIG_BYTES + 10), encoding="utf-8")
             self.assertEqual(Config.load(p).high_temp_c, 85.0)

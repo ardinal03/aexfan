@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 IPC_PROTOCOL_VERSION = 1
 
 SYSTEM_CONFIG_PATH = Path("/etc/aexfan/config.json")

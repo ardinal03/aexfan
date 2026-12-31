@@ -1,0 +1,137 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'SemVer version without v prefix (e.g. 1.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Resolve Release Version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      deb_version: ${{ steps.ver.outputs.deb_version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - name: Validate SemVer & compute Debian version
+        id: ver
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            RAW="$INPUT_VERSION"
+          else
+            RAW="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${RAW#v}"
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid SemVer: $VERSION" >&2
+            exit 1
+          fi
+          DEB_VERSION="${VERSION/-/~}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "deb_version=${DEB_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+  build-release:
+    name: Verify & Package .deb + Source Tarball
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install validation tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends desktop-file-utils
+
+      - name: Compile Python bytecode & validate scripts
+        run: |
+          /usr/bin/python3 -I -B -m py_compile aexfan/*.py bin/aexfan bin/aexfan-tray bin/aexfan-ui tests/*.py
+          bash -n scripts/install-system-service.sh scripts/uninstall-system-service.sh scripts/package.sh
+          desktop-file-validate desktop/dev.aexdeck.AexFan.desktop
+          chmod 0600 config.json
+          ./bin/aexfan --config ./config.json validate
+
+      - name: Run full unit & security test suite
+        run: /usr/bin/python3 -I -B -W error::ResourceWarning -m unittest discover -s tests -v
+
+      - name: Build Debian package (.deb) & source archive
+        env:
+          AEXFAN_VERSION: ${{ needs.prepare.outputs.version }}
+          DEB_VERSION: ${{ needs.prepare.outputs.deb_version }}
+        run: |
+          ./scripts/package.sh
+          dpkg-deb --info "dist/aexfan_${DEB_VERSION}_all.deb"
+          git archive --format=tar.gz --prefix="aexfan-${AEXFAN_VERSION}/" \
+            -o "dist/aexfan-v${AEXFAN_VERSION}-source.tar.gz" HEAD
+          (cd dist && sha256sum -- "aexfan_${DEB_VERSION}_all.deb" "aexfan-v${AEXFAN_VERSION}-source.tar.gz" > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+          ls -lh dist/
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: aexfan-release-${{ needs.prepare.outputs.tag }}
+          path: |
+            dist/aexfan_*_all.deb
+            dist/aexfan-v*-source.tar.gz
+            dist/SHA256SUMS.txt
+          retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [prepare, build-release]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: aexfan-release-${{ needs.prepare.outputs.tag }}
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: "AEXFan ${{ needs.prepare.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            release-assets/*.deb
+            release-assets/*.tar.gz
+            release-assets/SHA256SUMS.txt
+          body: |
+            ## Installation (Ubuntu 24.04 LTS+ / Debian GNOME)
+
+            ### Option A — Debian Package (Recommended)
+            ```bash
+            sha256sum -c SHA256SUMS.txt --ignore-missing
+            sudo apt install ./aexfan_${{ needs.prepare.outputs.deb_version }}_all.deb
+            aexfan doctor
+            ```
+
+            Enable the optional GNOME Top Bar system tray:
+            ```bash
+            systemctl --user daemon-reload && systemctl --user enable --now aexfan-tray.service
+            ```
+
+            ### Option B — Source Installer
+            Extract `aexfan-v${{ needs.prepare.outputs.version }}-source.tar.gz` and run `sudo ./scripts/install-system-service.sh`.
+
+            - **Live Showcase & Fan Curve Simulator:** https://ardinal03.github.io/aexfan/
+            - **Zero Pip Dependencies** · **Hardened Systemd Sandbox** · **NDJSON v1 IPC (`aexdeck-fan`)**

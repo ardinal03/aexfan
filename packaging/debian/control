@@ -1,0 +1,14 @@
+Package: aexfan
+Version: 1.1.0
+Section: utils
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.10), systemd, udev
+Recommends: python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, gir1.2-gtk-3.0, gir1.2-ayatanaappindicator3-0.1, power-profiles-daemon
+Maintainer: ardinal03 <ardinal.arif.s@gmail.com>
+Homepage: https://github.com/ardinal03/aexfan
+Description: AEXFan — Hardened Thermal, Fan Curve & Power Profile Daemon for Linux
+ Lightweight, zero-pip-dependency thermal guard, hybrid ACPI EC linear fan
+ curve + hp-wmi fallback daemon, no-sudo NDJSON v1 IPC socket, native
+ GTK4/Libadwaita GNOME dashboard, and ultra-compact Ayatana system tray for
+ HP OMEN laptops. Part of the AEX Ecosystem.

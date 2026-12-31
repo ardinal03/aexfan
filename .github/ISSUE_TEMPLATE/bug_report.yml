@@ -1,0 +1,63 @@
+name: Bug Report
+description: Report a bug in the AEXFan daemon, CLI, GNOME UI, tray, or EC/hwmon backend
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Running `aexfan doctor` (and `sudo aexfan probe-ec` for EC curve issues) helps us diagnose hardware, permissions, and systemd issues quickly.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - System Daemon (aexfan.service)
+        - ACPI EC / hp-wmi Fan Backend
+        - CLI (aexfan)
+        - Native GNOME UI (aexfan-ui)
+        - System Tray (aexfan-tray.service)
+        - IPC Protocol (NDJSON v1 / AEXDeck)
+        - Debian Package (.deb) / Installer
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Run ...
+        2. Switch profile / fan mode to ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Diagnostic Output (`aexfan doctor`)
+      description: Run `aexfan doctor` in a terminal and paste the output here.
+      render: shell
+
+  - type: textarea
+    id: probe-ec
+    attributes:
+      label: Read-Only EC Probe (`sudo aexfan probe-ec`) — optional
+      description: Helpful if reporting fan curve or board compatibility issues.
+      render: shell
+
+  - type: input
+    id: environment
+    attributes:
+      label: Laptop Model, Board ID & Linux Distro
+      placeholder: "e.g. HP OMEN 15-en0xxx (board 8787), Ubuntu 24.04.2 LTS GNOME"

@@ -1,0 +1,26 @@
+name: Feature Request
+description: Suggest a new capability, laptop board support, or UI/CLI improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: Describe the thermal, fan, power, or workflow need you want AEXFan to solve.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How should this work across the daemon, CLI, UI, or IPC protocol?
+    validations:
+      required: true
+
+  - type: textarea
+    id: hardware-safety
+    attributes:
+      label: Hardware Safety & Zero-Pip Constraints
+      description: If proposing new EC registers or hardware support, include board DMI (`sudo aexfan probe-ec --dump`) and confirm how BIOS Auto restore is guaranteed.

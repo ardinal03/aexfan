@@ -18,7 +18,7 @@ Response:
   "v": 1,
   "ok": true,
   "data": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "pid": 1234,
     "profile": "balanced",
     "profile_code": "B",

@@ -42,7 +42,6 @@ _TRUSTED_SYSTEMD_RUN = (
     Path("/bin/systemd-run"),
 )
 _LAUNCH_COOLDOWN_SEC = 1.0
-_ALERT_COOLDOWN_SEC = 300.0
 _CMD_QUEUE_MAX = 8
 
 
@@ -109,56 +108,63 @@ def format_fan_menu_label(data: Optional[Dict[str, Any]]) -> str:
     return f"Fan Mode ({name})"
 
 
-def send_desktop_notification(summary: str, body: str, urgency: int = 2) -> bool:
-    """Send a lightweight GNOME desktop notification over session D-Bus (zero subprocesses)."""
-    try:
-        from gi.repository import Gio, GLib  # type: ignore
-
-        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-        hints = {"urgency": GLib.Variant("y", max(0, min(2, int(urgency))))}
-        bus.call_sync(
-            "org.freedesktop.Notifications",
-            "/org/freedesktop/Notifications",
-            "org.freedesktop.Notifications",
-            "Notify",
-            GLib.Variant(
-                "(susssasa{sv}i)",
-                (
-                    "AEXFan",
-                    0,
-                    "dialog-warning-symbolic",
-                    summary[:100],
-                    body[:240],
-                    [],
-                    hints,
-                    8000,
-                ),
-            ),
-            GLib.VariantType("(u)"),
-            Gio.DBusCallFlags.NONE,
-            1500,
-            None,
-        )
-        return True
-    except Exception:
-        return False
-
-
 def resolve_ui_command(socket_path: Optional[Path] = None) -> List[str]:
     """Resolve trusted executable command to launch the GTK4/Libadwaita UI (never trusts raw $PATH)."""
-    repo_bin = Path(__file__).resolve().parent.parent / "bin" / "aexfan-ui"
-    candidates = (
-        repo_bin,
-        Path("/usr/local/libexec/aexfan-ui"),
-        Path("/usr/local/bin/aexfan-ui"),
-    )
+    pkg_root = Path(__file__).resolve().parent.parent
+    repo_bin = pkg_root / "bin" / "aexfan-ui"
+    pkg_root_str = str(pkg_root)
+
+    # Prefer binaries from the same install prefix as the running tray to avoid version skew
+    if pkg_root_str.startswith("/usr/lib/"):
+        ui_candidates = (
+            Path("/usr/libexec/aexfan-ui"),
+            Path("/usr/bin/aexfan-ui"),
+            Path("/usr/local/libexec/aexfan-ui"),
+            Path("/usr/local/bin/aexfan-ui"),
+            repo_bin,
+        )
+        cli_candidates = (
+            Path("/usr/libexec/aexfan"),
+            Path("/usr/bin/aexfan"),
+            Path("/usr/local/libexec/aexfan"),
+            Path("/usr/local/bin/aexfan"),
+        )
+    elif pkg_root_str.startswith("/usr/local/lib/"):
+        ui_candidates = (
+            Path("/usr/local/libexec/aexfan-ui"),
+            Path("/usr/local/bin/aexfan-ui"),
+            Path("/usr/libexec/aexfan-ui"),
+            Path("/usr/bin/aexfan-ui"),
+            repo_bin,
+        )
+        cli_candidates = (
+            Path("/usr/local/libexec/aexfan"),
+            Path("/usr/local/bin/aexfan"),
+            Path("/usr/libexec/aexfan"),
+            Path("/usr/bin/aexfan"),
+        )
+    else:
+        ui_candidates = (
+            repo_bin,
+            Path("/usr/libexec/aexfan-ui"),
+            Path("/usr/bin/aexfan-ui"),
+            Path("/usr/local/libexec/aexfan-ui"),
+            Path("/usr/local/bin/aexfan-ui"),
+        )
+        cli_candidates = (
+            Path("/usr/libexec/aexfan"),
+            Path("/usr/bin/aexfan"),
+            Path("/usr/local/libexec/aexfan"),
+            Path("/usr/local/bin/aexfan"),
+        )
+
     cmd: Optional[List[str]] = None
-    for cand in candidates:
+    for cand in ui_candidates:
         if _is_trusted_executable(cand):
             cmd = [str(cand.resolve())]
             break
     if cmd is None:
-        for cli_cand in (Path("/usr/local/libexec/aexfan"), Path("/usr/local/bin/aexfan")):
+        for cli_cand in cli_candidates:
             if _is_trusted_executable(cli_cand):
                 cmd = [str(cli_cand.resolve()), "ui"]
                 break
@@ -237,8 +243,6 @@ def run_tray(socket_path: Optional[Path] = None) -> int:
     updating_ui = False
     cmd_queue: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue(maxsize=_CMD_QUEUE_MAX)
     last_launch_mono = 0.0
-    prev_failsafe = False
-    last_alert_mono = -9999.0
 
     def _resolve_sock() -> Path:
         return explicit_sock or default_socket_path(for_client=True)
@@ -318,13 +322,6 @@ def run_tray(socket_path: Optional[Path] = None) -> int:
             if item.get("_action") == "launch_ui":
                 launch_dashboard_ui(socket_path=explicit_sock)
                 continue
-            if item.get("_action") == "notify":
-                send_desktop_notification(
-                    str(item.get("summary", "AEXFan Alert")),
-                    str(item.get("body", "")),
-                    urgency=int(item.get("urgency", 2)),
-                )
-                continue
             try:
                 ipc_request(item, socket_path=_resolve_sock(), timeout=2.0)
             except (OSError, ValueError) as exc:
@@ -385,31 +382,12 @@ def run_tray(socket_path: Optional[Path] = None) -> int:
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, _quit)
 
     def _apply_snapshot(data: Dict[str, Any]) -> bool:
-        nonlocal updating_ui, prev_failsafe, last_alert_mono
+        nonlocal updating_ui
         if stop_ev.is_set():
             return False
         updating_ui = True
         try:
             failsafe_now = bool(data.get("failsafe_active"))
-            if failsafe_now and not prev_failsafe:
-                now_m = time.monotonic()
-                if (now_m - last_alert_mono) >= _ALERT_COOLDOWN_SEC:
-                    last_alert_mono = now_m
-                    peak = _finite_number(data.get("max_temp_c"))
-                    hotspot = str(data.get("hotspot_sensor") or "").upper()
-                    peak_txt = f"{peak:.0f}°C" if peak is not None else "sensor lost"
-                    if hotspot:
-                        peak_txt = f"{peak_txt} ({hotspot})"
-                    _enqueue_cmd(
-                        {
-                            "_action": "notify",
-                            "summary": "Thermal Failsafe Active",
-                            "body": f"Max Fan forced at {peak_txt}. Fans will return to normal once cooled.",
-                            "urgency": 2,
-                        }
-                    )
-            prev_failsafe = failsafe_now
-
             label = format_tray_label(data)
             indicator.set_label(label, "99°C P!")
             if failsafe_now:

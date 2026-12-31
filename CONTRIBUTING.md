@@ -23,13 +23,15 @@ Before opening a pull request, run:
 
 ```bash
 # 1. Unit & security hardening tests
-/usr/bin/python3 -I -B -m unittest discover -s tests -v
+/usr/bin/python3 -I -B -W error::ResourceWarning -m unittest discover -s tests -v
 
-# 2. Syntax, config, shell, and desktop entry validation
+# 2. Syntax, config, shell, desktop entry, and .deb package validation
 /usr/bin/python3 -I -B -m py_compile aexfan/*.py bin/aexfan bin/aexfan-tray bin/aexfan-ui tests/*.py
-bash -n scripts/install-system-service.sh scripts/uninstall-system-service.sh
+bash -n scripts/install-system-service.sh scripts/uninstall-system-service.sh scripts/package.sh
 desktop-file-validate desktop/dev.aexdeck.AexFan.desktop
 ./bin/aexfan --config ./config.json validate
+./bin/aexfan --config ./config.json doctor
+./scripts/package.sh
 ```
 
 If you change any IPC command or snapshot field, update both [`docs/IPC_PROTOCOL.md`](docs/IPC_PROTOCOL.md) and [`tests/test_aexfan.py`](tests/test_aexfan.py) while keeping **NDJSON v1** backwards-compatible for **AEXDeck**.
