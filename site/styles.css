@@ -64,15 +64,21 @@ pre code {
 .orb-1 {
   width: 560px; height: 560px; left: -120px; top: -150px;
   background: radial-gradient(circle, rgba(56, 189, 248, 0.48), transparent 70%);
+  animation: orbDriftA 20s ease-in-out infinite alternate;
 }
 .orb-2 {
   width: 540px; height: 540px; right: -140px; top: 22%;
   background: radial-gradient(circle, rgba(79, 140, 255, 0.44), transparent 70%);
+  animation: orbDriftB 24s ease-in-out infinite alternate;
 }
 .orb-3 {
   width: 480px; height: 480px; left: 20%; bottom: -180px;
   background: radial-gradient(circle, rgba(16, 185, 129, 0.28), transparent 70%);
+  animation: orbDriftC 22s ease-in-out infinite alternate;
 }
+@keyframes orbDriftA { 0% { transform: translate3d(0,0,0) scale(1); } 100% { transform: translate3d(85px, 90px, 0) scale(1.1); } }
+@keyframes orbDriftB { 0% { transform: translate3d(0,0,0) scale(1); } 100% { transform: translate3d(-105px, 70px, 0) scale(1.08); } }
+@keyframes orbDriftC { 0% { transform: translate3d(0,0,0) scale(1); } 100% { transform: translate3d(80px, -75px, 0) scale(1.12); } }
 .ambient-cursor {
   position: fixed; width: 340px; height: 340px; border-radius: 50%;
   background: radial-gradient(circle, rgba(56, 189, 248, 0.08), transparent 70%);
@@ -80,12 +86,15 @@ pre code {
 }
 .bg-dot-grid {
   position: absolute; inset: 0;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent 88%);
+  background-image:
+    radial-gradient(rgba(148, 163, 184, 0.20) 1.15px, transparent 1.15px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px, 112px 112px, 112px 112px;
+  mask-image: radial-gradient(ellipse 92% 80% at 54% 28%, #000 34%, rgba(0, 0, 0, 0.45) 72%, transparent 100%);
 }
 
-.container { width: min(1160px, calc(100% - 2.5rem)); margin: 0 auto; }
+.container { width: min(1200px, calc(100% - 2.5rem)); margin: 0 auto; }
 
 /* Header */
 .site-header {
@@ -151,11 +160,16 @@ pre code {
 .hero-lead { color: var(--text-muted); font-size: 1.02rem; max-width: 58ch; margin: 0 0 1.8rem; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2.2rem; }
 .hero-stats {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem;
-  padding-top: 1.35rem; border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem;
 }
-.stat-val { display: block; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; }
-.stat-label { font-size: 0.78rem; color: var(--text-muted); }
+.stat {
+  padding: 0.85rem 0.75rem; border-radius: 14px; text-align: center;
+  background: var(--surface); backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.stat-val { display: block; font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; }
+.stat-label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.12rem; }
 
 .preview-frame {
   background: var(--surface);
@@ -173,14 +187,14 @@ pre code {
 }
 
 /* Sections */
-.section { padding: 4.2rem 0; }
-.section-head { max-width: 68ch; margin-bottom: 2.2rem; }
+.section { padding: 4.5rem 0; }
+.section-head { text-align: center; max-width: 66ch; margin: 0 auto 2.5rem; }
 .section-kicker {
-  display: inline-block; font-family: var(--font-mono); font-size: 0.76rem;
-  letter-spacing: 0.08em; color: var(--cyan); margin-bottom: 0.5rem;
+  display: inline-block; font-family: var(--font-mono); font-size: 0.75rem;
+  letter-spacing: 0.12em; color: var(--cyan); margin-bottom: 0.55rem;
 }
 .section-head h2 {
-  margin: 0 0 0.6rem; font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+  margin: 0 0 0.65rem; font-size: clamp(1.7rem, 3.2vw, 2.35rem);
   letter-spacing: -0.025em; line-height: 1.15;
 }
 .section-head p { margin: 0; color: var(--text-muted); }
@@ -191,7 +205,9 @@ pre code {
 }
 .sim-controls, .sim-chart-card {
   background: var(--surface);
+  backdrop-filter: blur(18px);
   border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   border-radius: 16px;
   padding: 1.4rem;
 }
@@ -267,8 +283,10 @@ input[type="range"] {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem;
 }
 .card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-  padding: 1.45rem; transition: border-color 0.2s, transform 0.2s;
+  background: var(--surface); backdrop-filter: blur(18px);
+  border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 1.5rem; transition: border-color 0.2s, transform 0.2s;
 }
 .card:hover { border-color: var(--border-accent); transform: translateY(-2px); }
 .card-tag {
@@ -279,16 +297,20 @@ input[type="range"] {
 .card p { margin: 0; font-size: 0.91rem; color: var(--text-muted); }
 
 .security-grid {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.15rem;
 }
 .sec-item {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem;
+  background: var(--surface); backdrop-filter: blur(18px);
+  border: 1px solid var(--border); border-radius: 16px; padding: 1.35rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: border-color 0.2s, transform 0.2s;
 }
+.sec-item:hover { border-color: var(--border-accent); transform: translateY(-2px); }
 .sec-item h4 { margin: 0 0 0.45rem; font-size: 0.98rem; color: var(--text); }
 .sec-item p { margin: 0; font-size: 0.87rem; color: var(--text-muted); }
 
 /* Code Tabs & Boxes */
-.tab-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+.tab-bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 1.1rem; }
 .tab-btn {
   background: var(--surface); color: var(--text-muted); border: 1px solid var(--border);
   border-radius: 9px; padding: 0.52rem 1rem; font-weight: 600; font-size: 0.86rem; cursor: pointer;
@@ -321,7 +343,9 @@ input[type="range"] {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem;
 }
 .install-card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem;
+  background: var(--surface); backdrop-filter: blur(18px);
+  border: 1px solid var(--border); border-radius: 16px; padding: 1.55rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .install-badge {
   display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700;
@@ -371,12 +395,24 @@ input[type="range"] {
   .feature-grid, .security-grid { grid-template-columns: 1fr; }
 }
 
-/* AEX Ecosystem 5-Project Grid */
+/* AEX Ecosystem 6-Project Symmetrical Grid (3x2 Desktop / 2x3 Tablet / 1x6 Mobile) */
 .eco-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 1rem;
-  margin-top: 1.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+  margin-top: 2rem;
+}
+
+@media (max-width: 960px) {
+  .eco-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .eco-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .eco-card {
